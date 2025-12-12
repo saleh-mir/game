@@ -199,7 +199,13 @@ const handleKeyPress = (event: KeyboardEvent) => {
 }
 
 .keyboard-row > * {
-  flex: 0 0 auto;
+  flex: 0 0 96px;
+  width: 96px !important;
+  height: 96px !important;
+  min-width: 96px !important;
+  min-height: 96px !important;
+  max-width: 96px !important;
+  max-height: 96px !important;
 }
 </style>
 

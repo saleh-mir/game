@@ -1,20 +1,36 @@
 <template>
   <div
     v-if="box"
-    class="vocab-box relative flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer w-24 h-24 hover:scale-110 hover:shadow-lg"
+    class="vocab-box relative flex flex-col items-center justify-center p-2 rounded-xl border-2 transition-all duration-200 cursor-pointer hover:scale-110 hover:shadow-lg overflow-visible"
     :class="boxClasses"
+    style="width: 96px !important; height: 96px !important; min-width: 96px !important; min-height: 96px !important; max-width: 96px !important; max-height: 96px !important;"
     @click="handleClick"
   >
-    <span class="absolute top-1 left-2 text-xs font-bold font-mono opacity-60 bg-white dark:bg-gray-800 px-1 rounded">
+    <span 
+      class="absolute text-[10px] font-bold font-mono opacity-50 z-10"
+      style="top: 4px; left: 4px;"
+    >
       {{ box.pair.keyboardKey }}
     </span>
-    <span class="text-center text-base font-semibold break-words leading-tight">
-      {{ box.type === 'word' ? box.pair.word : box.pair.meaning }}
-    </span>
+    <div 
+      class="text-center font-semibold break-words leading-tight w-full px-1 flex flex-col items-center justify-center overflow-hidden"
+      :class="box.type === 'word' ? 'text-base' : 'text-xs'"
+      style="max-height: 90px;"
+    >
+      <template v-if="box.type === 'word'">
+        {{ box.pair.word }}
+      </template>
+      <template v-else>
+        <div v-for="(line, index) in box.pair.meaning.split('\n')" :key="index" class="leading-tight">
+          {{ line }}
+        </div>
+      </template>
+    </div>
   </div>
   <div
     v-else
-    class="vocab-box-empty w-24 h-24 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 opacity-0"
+    class="vocab-box-empty rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 opacity-0"
+    style="width: 96px !important; height: 96px !important; min-width: 96px !important; min-height: 96px !important; max-width: 96px !important; max-height: 96px !important;"
   />
 </template>
 

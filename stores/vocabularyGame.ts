@@ -54,7 +54,7 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
         const columns = line.split(',').map(col => col.trim())
         if (columns.length >= 2) {
           const word = columns[0]
-          const meaning = columns.slice(1).join(' ')
+          const meaning = columns.slice(1).join('\n')
           
           pairs.push({
             id: `pair-${index}`,
