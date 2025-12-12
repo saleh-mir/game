@@ -137,6 +137,10 @@
 import { useVocabularyGameStore } from '~/stores/vocabularyGame'
 import VocabBox from '~/components/VocabBox.vue'
 
+definePageMeta({
+  ssr: false,
+})
+
 const store = useVocabularyGameStore()
 
 const KEYBOARD_KEYS = [

@@ -47,6 +47,20 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
 
   persist: {
     storage: piniaPluginPersistedstate.localStorage(),
+    pick: [
+      'rawInput',
+      'wordQueue',
+      'activeBoxes',
+      'score',
+      'isGameStarted',
+      'isSidebarVisible',
+    ],
+    afterHydrate: ({ store }) => {
+      store.selectedWordIndex = null
+      store.selectedMeaningIndex = null
+      store.matchingPairs = []
+      store.errorPairs = []
+    },
   },
 
   actions: {
