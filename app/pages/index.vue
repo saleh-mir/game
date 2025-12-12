@@ -75,6 +75,8 @@
                 :keyboard-key="KEYBOARD_KEYS[index]"
                 :content="box?.word || null"
                 :is-selected="store.selectedWord === index"
+                :is-matching="store.matchingPairs.includes(index)"
+                :is-error="store.errorPairs.includes(index)"
                 type="word"
                 @click="() => store.selectBox('word', index)"
               />
@@ -86,6 +88,8 @@
                 :keyboard-key="KEYBOARD_KEYS[index + 10]"
                 :content="box?.word || null"
                 :is-selected="store.selectedWord === (index + 10)"
+                :is-matching="store.matchingPairs.includes(index + 10)"
+                :is-error="store.errorPairs.includes(index + 10)"
                 type="word"
                 @click="() => store.selectBox('word', index + 10)"
               />
@@ -97,6 +101,8 @@
                 :keyboard-key="KEYBOARD_KEYS[index + 19]"
                 :content="box?.word || null"
                 :is-selected="store.selectedWord === (index + 19)"
+                :is-matching="store.matchingPairs.includes(index + 19)"
+                :is-error="store.errorPairs.includes(index + 19)"
                 type="word"
                 @click="() => store.selectBox('word', index + 19)"
               />
@@ -114,6 +120,8 @@
                 :keyboard-key="KEYBOARD_KEYS[index]"
                 :content="box?.meaning || null"
                 :is-selected="store.selectedMeaning === index"
+                :is-matching="store.matchingPairs.includes(index)"
+                :is-error="store.errorPairs.includes(index)"
                 type="meaning"
                 @click="() => store.selectBox('meaning', index)"
               />
@@ -125,6 +133,8 @@
                 :keyboard-key="KEYBOARD_KEYS[index + 10]"
                 :content="box?.meaning || null"
                 :is-selected="store.selectedMeaning === (index + 10)"
+                :is-matching="store.matchingPairs.includes(index + 10)"
+                :is-error="store.errorPairs.includes(index + 10)"
                 type="meaning"
                 @click="() => store.selectBox('meaning', index + 10)"
               />
@@ -136,6 +146,8 @@
                 :keyboard-key="KEYBOARD_KEYS[index + 19]"
                 :content="box?.meaning || null"
                 :is-selected="store.selectedMeaning === (index + 19)"
+                :is-matching="store.matchingPairs.includes(index + 19)"
+                :is-error="store.errorPairs.includes(index + 19)"
                 type="meaning"
                 @click="() => store.selectBox('meaning', index + 19)"
               />
@@ -191,21 +203,29 @@ const handleKeyPress = (event: KeyboardEvent) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  width: 100%;
 }
 
 .keyboard-row {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
   justify-content: center;
+  width: 100%;
 }
 
 .keyboard-row-offset-1 {
-  margin-left: 1.5rem;
+  margin-left: 2.5rem;
 }
 
 .keyboard-row-offset-2 {
-  margin-left: 3rem;
+  margin-left: 5rem;
+}
+
+.keyboard-row > * {
+  flex: 0 0 auto;
+  width: 120px;
 }
 </style>
 

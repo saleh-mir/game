@@ -16,6 +16,8 @@ interface VocabularyGameState {
   selectedMeaning: number | null
   score: number
   isGameStarted: boolean
+  matchingPairs: number[]
+  errorPairs: number[]
 }
 
 const KEYBOARD_KEYS = [
@@ -33,7 +35,9 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
     selectedWord: null,
     selectedMeaning: null,
     score: 0,
-    isGameStarted: false
+    isGameStarted: false,
+    matchingPairs: [],
+    errorPairs: []
   }),
 
   actions: {
@@ -102,9 +106,21 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
       
       if (!box) return
 
+      if (this.matchingPairs.length > 0 || this.errorPairs.length > 0) {
+        return
+      }
+
       if (type === 'word') {
+        if (this.selectedWord === index) {
+          this.selectedWord = null
+          return
+        }
         this.selectedWord = index
       } else {
+        if (this.selectedMeaning === index) {
+          this.selectedMeaning = null
+          return
+        }
         this.selectedMeaning = index
       }
 
@@ -135,19 +151,26 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
       if (this.selectedWord === null || this.selectedMeaning === null) return
 
       this.score++
+      this.matchingPairs = [this.selectedWord, this.selectedMeaning]
 
       setTimeout(() => {
         if (this.selectedWord === null || this.selectedMeaning === null) return
 
         this.replaceMatchedPair(this.selectedWord, this.selectedMeaning)
+        this.matchingPairs = []
         this.clearSelection()
-      }, 500)
+      }, 800)
     },
 
     handleIncorrectMatch() {
+      if (this.selectedWord === null || this.selectedMeaning === null) return
+      
+      this.errorPairs = [this.selectedWord, this.selectedMeaning]
+
       setTimeout(() => {
+        this.errorPairs = []
         this.clearSelection()
-      }, 500)
+      }, 600)
     },
 
     replaceMatchedPair(wordIndex: number, meaningIndex: number) {
@@ -182,10 +205,22 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
 
       if (keyIndex === -1) return
 
-      if (this.selectedWord === null && this.activeWords[keyIndex]) {
-        this.selectBox('word', keyIndex)
-      } else if (this.selectedWord !== null && this.activeMeanings[keyIndex]) {
-        this.selectBox('meaning', keyIndex)
+      if (this.matchingPairs.length > 0 || this.errorPairs.length > 0) {
+        return
+      }
+
+      if (this.selectedWord === null && this.selectedMeaning === null) {
+        if (this.activeWords[keyIndex]) {
+          this.selectBox('word', keyIndex)
+        }
+      } else if (this.selectedWord !== null && this.selectedMeaning === null) {
+        if (this.activeMeanings[keyIndex]) {
+          this.selectBox('meaning', keyIndex)
+        }
+      } else if (this.selectedWord === null && this.selectedMeaning !== null) {
+        if (this.activeWords[keyIndex]) {
+          this.selectBox('word', keyIndex)
+        }
       }
     },
 
@@ -198,6 +233,8 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
       this.selectedMeaning = null
       this.score = 0
       this.isGameStarted = false
+      this.matchingPairs = []
+      this.errorPairs = []
     }
   },
 
