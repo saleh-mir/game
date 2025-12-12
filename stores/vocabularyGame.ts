@@ -22,6 +22,7 @@ interface VocabularyGameState {
   isGameStarted: boolean
   matchingPairs: number[]
   errorPairs: number[]
+  isSidebarVisible: boolean
 }
 
 const KEYBOARD_KEYS = [
@@ -40,7 +41,8 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
     score: 0,
     isGameStarted: false,
     matchingPairs: [],
-    errorPairs: []
+    errorPairs: [],
+    isSidebarVisible: true
   }),
 
   actions: {
@@ -253,6 +255,10 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
       }
     },
 
+    toggleSidebar() {
+      this.isSidebarVisible = !this.isSidebarVisible
+    },
+
     resetGame() {
       this.rawInput = ''
       this.wordQueue = []
@@ -263,6 +269,7 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
       this.isGameStarted = false
       this.matchingPairs = []
       this.errorPairs = []
+      // Keep sidebar visibility as is
     }
   },
 

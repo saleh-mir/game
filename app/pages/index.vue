@@ -1,6 +1,6 @@
 <template>
   <div class="flex h-screen">
-    <aside class="w-1/3 bg-gray-100 dark:bg-gray-800 p-6 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4">
+    <aside v-if="store.isSidebarVisible" class="w-1/3 bg-gray-100 dark:bg-gray-800 p-6 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4">
       <div class="flex items-center justify-between">
         <h2 class="text-xl font-bold">Vocabulary Game</h2>
         <UBadge v-if="store.isGameStarted" color="green" variant="solid" size="lg">
@@ -58,10 +58,22 @@
     </aside>
 
     <main class="flex-1 p-8 overflow-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h1 class="text-2xl font-bold">Vocabulary Matching Game</h1>
+        <UButton
+          icon="i-heroicons-bars-3"
+          color="gray"
+          variant="outline"
+          :title="store.isSidebarVisible ? 'Hide sidebar' : 'Show sidebar'"
+          @click="store.toggleSidebar"
+        >
+          {{ store.isSidebarVisible ? 'Hide' : 'Show' }} Sidebar
+        </UButton>
+      </div>
+
       <div v-if="!store.isGameStarted" class="flex items-center justify-center h-full">
         <div class="text-center">
-          <h1 class="text-4xl font-bold mb-4">Vocabulary Matching Game</h1>
-          <p class="text-gray-600 dark:text-gray-400">Paste your vocabulary list and start playing!</p>
+          <p class="text-gray-600 dark:text-gray-400">Paste your vocabulary list in the sidebar and start playing!</p>
         </div>
       </div>
 
