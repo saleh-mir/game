@@ -1,20 +1,20 @@
 <template>
   <div
     v-if="box"
-    class="vocab-box relative flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all duration-200 cursor-pointer w-24 h-24 hover:scale-105"
+    class="vocab-box relative flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all duration-200 cursor-pointer w-24 h-24 hover:scale-110 hover:shadow-lg"
     :class="boxClasses"
     @click="handleClick"
   >
-    <span class="absolute top-1 left-2 text-xs font-mono opacity-50">
+    <span class="absolute top-1 left-2 text-xs font-bold font-mono opacity-60 bg-white dark:bg-gray-800 px-1 rounded">
       {{ box.pair.keyboardKey }}
     </span>
-    <span class="text-center text-lg font-medium break-words">
+    <span class="text-center text-base font-semibold break-words leading-tight">
       {{ box.type === 'word' ? box.pair.word : box.pair.meaning }}
     </span>
   </div>
   <div
     v-else
-    class="vocab-box-empty w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700 opacity-0"
+    class="vocab-box-empty w-24 h-24 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 opacity-0"
   />
 </template>
 
@@ -51,19 +51,19 @@ const boxClasses = computed(() => {
   const classes = []
 
   if (props.isMatching) {
-    classes.push('matching-animation bg-green-400 dark:bg-green-600 border-green-500')
+    classes.push('matching-animation bg-gradient-to-br from-green-400 to-green-500 dark:from-green-500 dark:to-green-600 border-green-600 text-white shadow-xl')
   } else if (props.isError) {
-    classes.push('error-animation bg-red-100 dark:bg-red-900 border-red-500')
+    classes.push('error-animation bg-gradient-to-br from-red-100 to-red-200 dark:from-red-900 dark:to-red-800 border-red-500 shadow-xl')
   } else if (props.box) {
     if (props.box.type === 'word') {
-      classes.push('bg-blue-50 dark:bg-blue-950 border-blue-300 dark:border-blue-700')
+      classes.push('bg-gradient-to-br from-blue-100 to-blue-200 dark:from-blue-900 dark:to-blue-800 border-blue-400 dark:border-blue-600 text-blue-900 dark:text-blue-100 shadow-md')
       if (props.isSelected) {
-        classes.push('border-yellow-400 border-4 shadow-lg shadow-yellow-400/50')
+        classes.push('border-yellow-400 dark:border-yellow-500 border-4 shadow-2xl shadow-yellow-400/60 scale-105')
       }
     } else {
-      classes.push('bg-green-50 dark:bg-green-950 border-green-300 dark:border-green-700')
+      classes.push('bg-gradient-to-br from-green-100 to-green-200 dark:from-green-900 dark:to-green-800 border-green-400 dark:border-green-600 text-green-900 dark:text-green-100 shadow-md')
       if (props.isSelected) {
-        classes.push('border-yellow-400 border-4 shadow-lg shadow-yellow-400/50')
+        classes.push('border-yellow-400 dark:border-yellow-500 border-4 shadow-2xl shadow-yellow-400/60 scale-105')
       }
     }
   }

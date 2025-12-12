@@ -1,85 +1,99 @@
 <template>
   <div class="flex h-screen">
-    <aside v-if="store.isSidebarVisible" class="w-1/3 bg-gray-100 dark:bg-gray-800 p-6 border-r border-gray-200 dark:border-gray-700 flex flex-col gap-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xl font-bold">Vocabulary Game</h2>
-        <UBadge v-if="store.isGameStarted" color="green" variant="solid" size="lg">
-          Score: {{ store.score }}
-        </UBadge>
+    <!-- Floating sidebar toggle button when sidebar is hidden -->
+    <div v-if="!store.isSidebarVisible" class="fixed top-6 left-6 z-50">
+      <UButton
+        icon="i-heroicons-bars-3"
+        color="primary"
+        variant="solid"
+        size="xl"
+        title="Show sidebar"
+        class="shadow-lg hover:shadow-xl transition-shadow"
+        @click="store.toggleSidebar"
+      />
+    </div>
+
+    <aside v-if="store.isSidebarVisible" class="w-80 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-8 border-r border-gray-300 dark:border-gray-600 flex flex-col gap-6 shadow-xl">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Vocabulary Game</h2>
+        <UButton
+          icon="i-heroicons-x-mark"
+          color="gray"
+          variant="ghost"
+          size="md"
+          title="Hide sidebar"
+          class="hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full"
+          @click="store.toggleSidebar"
+        />
       </div>
+      
+      <UBadge v-if="store.isGameStarted" color="green" variant="solid" size="xl" class="mb-4">
+        <span class="text-lg px-2 py-1">🏆 Score: {{ store.score }}</span>
+      </UBadge>
       
       <ClientOnly>
         <UTextarea
           v-model="store.rawInput"
-          :rows="20"
+          :rows="18"
           :disabled="store.isGameStarted"
           placeholder="Paste CSV here (word,meaning)&#10;Example:&#10;hello,hola&#10;goodbye,adiós&#10;friend,amigo"
-          class="w-full"
+          class="w-full font-mono text-sm shadow-inner"
         />
       </ClientOnly>
 
-      <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-3">
         <UButton
           v-if="!store.isGameStarted"
           :disabled="!store.rawInput.trim()"
           color="primary"
-          size="lg"
+          size="xl"
           block
+          class="font-semibold shadow-lg hover:shadow-xl transition-shadow"
           @click="startGame"
         >
-          Start Game
+          🎮 Start Game
         </UButton>
         <UButton
           v-else
           color="red"
-          size="lg"
+          size="xl"
           block
+          class="font-semibold shadow-lg hover:shadow-xl transition-shadow"
           @click="resetGame"
         >
-          Reset Game
+          🔄 Reset Game
         </UButton>
       </div>
 
-      <div v-if="store.isGameComplete" class="p-4 bg-green-100 dark:bg-green-900 rounded-lg text-center">
-        <p class="text-lg font-bold">Game Complete! 🎉</p>
-        <p class="text-sm">Final Score: {{ store.score }}</p>
+      <div v-if="store.isGameComplete" class="p-6 bg-gradient-to-br from-green-100 to-green-200 dark:from-green-900 dark:to-green-800 rounded-xl text-center shadow-lg border-2 border-green-400 dark:border-green-600">
+        <p class="text-2xl font-bold mb-2">🎉 Game Complete!</p>
+        <p class="text-lg">Final Score: <span class="font-bold text-green-700 dark:text-green-300">{{ store.score }}</span></p>
       </div>
 
-      <div class="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-        <p><strong>How to play:</strong></p>
-        <ul class="list-disc list-inside space-y-1">
-          <li>Paste word pairs in CSV format</li>
-          <li>Click a word box (blue), then click its matching meaning box (green)</li>
-          <li>Use keyboard keys (Q-M) to select boxes</li>
-          <li>Correct matches disappear with animation</li>
-          <li>Wrong matches show red shake animation</li>
+      <div class="text-sm text-gray-600 dark:text-gray-400 space-y-2 bg-gray-50 dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+        <p class="font-bold text-base">📚 How to play:</p>
+        <ul class="space-y-1.5 pl-2">
+          <li>• Paste word pairs in CSV format</li>
+          <li>• <span class="text-blue-600 dark:text-blue-400">Blue boxes</span> = words, <span class="text-green-600 dark:text-green-400">Green boxes</span> = meanings</li>
+          <li>• Click or use keyboard keys (Q-M)</li>
+          <li>• Match pairs to score points</li>
+          <li>• ✅ Correct = green animation</li>
+          <li>• ❌ Wrong = red shake</li>
         </ul>
       </div>
     </aside>
 
-    <main class="flex-1 p-8 overflow-auto">
-      <div class="flex justify-between items-center mb-4">
-        <h1 class="text-2xl font-bold">Vocabulary Matching Game</h1>
-        <UButton
-          icon="i-heroicons-bars-3"
-          color="gray"
-          variant="outline"
-          :title="store.isSidebarVisible ? 'Hide sidebar' : 'Show sidebar'"
-          @click="store.toggleSidebar"
-        >
-          {{ store.isSidebarVisible ? 'Hide' : 'Show' }} Sidebar
-        </UButton>
-      </div>
-
+    <main class="flex-1 p-8 overflow-auto bg-gray-50 dark:bg-gray-900">
       <div v-if="!store.isGameStarted" class="flex items-center justify-center h-full">
-        <div class="text-center">
-          <p class="text-gray-600 dark:text-gray-400">Paste your vocabulary list in the sidebar and start playing!</p>
+        <div class="text-center space-y-4">
+          <div class="text-6xl mb-4">🎮</div>
+          <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2">Welcome to Vocabulary Game!</h2>
+          <p class="text-lg text-gray-600 dark:text-gray-400">Paste your vocabulary list in the sidebar to begin</p>
         </div>
       </div>
 
-      <div v-else class="space-y-8">
-        <div>
-          <h3 class="text-lg font-semibold mb-4 text-center">Vocabulary Matching Game</h3>
+      <div v-else class="flex items-center justify-center min-h-full py-8">
+        <div class="w-full max-w-4xl">
           <div class="grid-container">
             <div class="keyboard-row">
               <VocabBox
