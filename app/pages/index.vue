@@ -44,21 +44,18 @@
       <div class="flex flex-col gap-3">
         <UButton
           v-if="!store.isGameStarted"
-          :disabled="!store.rawInput.trim()"
           color="primary"
           size="xl"
           block
-          class="font-semibold shadow-lg hover:shadow-xl transition-shadow"
           @click="startGame"
         >
           🎮 Start Game
         </UButton>
         <UButton
           v-else
-          color="red"
+          variant="outline"
           size="xl"
           block
-          class="font-semibold shadow-lg hover:shadow-xl transition-shadow"
           @click="resetGame"
         >
           🔄 Reset Game
