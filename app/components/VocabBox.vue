@@ -1,34 +1,62 @@
 <template>
   <div
-    v-if="content"
-    class="vocab-box relative flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all duration-200 cursor-pointer min-h-[100px] hover:scale-105"
+    v-if="box"
+    class="vocab-box relative flex flex-col items-center justify-center p-2 rounded-xl border-2 transition-all duration-200 cursor-pointer hover:scale-110 hover:shadow-lg overflow-visible"
     :class="boxClasses"
+    style="width: 96px !important; height: 96px !important; min-width: 96px !important; min-height: 96px !important; max-width: 96px !important; max-height: 96px !important;"
     @click="handleClick"
   >
-    <span class="absolute top-1 left-2 text-xs font-mono opacity-50">
-      {{ keyboardKey }}
+    <span 
+      class="absolute text-[10px] font-bold font-mono opacity-50 z-10"
+      style="top: 4px; left: 4px;"
+    >
+      {{ box.pair.keyboardKey }}
     </span>
-    <span class="text-center text-lg font-medium break-words">
-      {{ content }}
-    </span>
+    <div 
+      class="text-center font-semibold break-words leading-tight w-full px-1 flex flex-col items-center justify-center overflow-hidden"
+      :class="box.type === 'word' ? 'text-base' : 'text-xs'"
+      style="max-height: 90px;"
+    >
+      <template v-if="box.type === 'word'">
+        {{ box.pair.word }}
+      </template>
+      <template v-else>
+        <div v-for="(line, index) in box.pair.meaning.split('\n')" :key="index" class="leading-tight">
+          {{ line }}
+        </div>
+      </template>
+    </div>
   </div>
   <div
     v-else
-    class="vocab-box-empty min-h-[100px] rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700 opacity-30"
+    class="vocab-box-empty rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 opacity-0"
+    style="width: 96px !important; height: 96px !important; min-width: 96px !important; min-height: 96px !important; max-width: 96px !important; max-height: 96px !important;"
   />
 </template>
 
 <script setup lang="ts">
-interface Props {
-  keyboardKey: string
-  content: string | null
-  isSelected: boolean
+interface VocabBox {
+  pair: VocabPair
   type: 'word' | 'meaning'
+}
+
+interface Props {
+  box: VocabBox | null
+  isSelected: boolean
   isMatching?: boolean
+  isError?: boolean
+}
+
+interface VocabPair {
+  id: string
+  word: string
+  meaning: string
+  keyboardKey: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  isMatching: false
+  isMatching: false,
+  isError: false
 })
 
 const emit = defineEmits<{
@@ -37,28 +65,30 @@ const emit = defineEmits<{
 
 const boxClasses = computed(() => {
   const classes = []
-  
-  if (props.type === 'word') {
-    classes.push('bg-blue-50 dark:bg-blue-950 border-blue-300 dark:border-blue-700')
-    if (props.isSelected) {
-      classes.push('border-yellow-400 border-4 shadow-lg shadow-yellow-400/50')
-    }
-  } else {
-    classes.push('bg-green-50 dark:bg-green-950 border-green-300 dark:border-green-700')
-    if (props.isSelected) {
-      classes.push('border-yellow-400 border-4 shadow-lg shadow-yellow-400/50')
-    }
-  }
-  
+
   if (props.isMatching) {
-    classes.push('animate-pulse bg-green-400 dark:bg-green-600')
+    classes.push('matching-animation bg-gradient-to-br from-green-400 to-green-500 dark:from-green-500 dark:to-green-600 border-green-600 text-white shadow-xl')
+  } else if (props.isError) {
+    classes.push('error-animation bg-gradient-to-br from-red-100 to-red-200 dark:from-red-900 dark:to-red-800 border-red-500 shadow-xl')
+  } else if (props.box) {
+    if (props.box.type === 'word') {
+      classes.push('bg-gradient-to-br from-blue-100 to-blue-200 dark:from-blue-900 dark:to-blue-800 border-blue-400 dark:border-blue-600 text-blue-900 dark:text-blue-100 shadow-md')
+      if (props.isSelected) {
+        classes.push('border-yellow-400 dark:border-yellow-500 border-4 shadow-2xl shadow-yellow-400/60 scale-105')
+      }
+    } else {
+      classes.push('bg-gradient-to-br from-green-100 to-green-200 dark:from-green-900 dark:to-green-800 border-green-400 dark:border-green-600 text-green-900 dark:text-green-100 shadow-md')
+      if (props.isSelected) {
+        classes.push('border-yellow-400 dark:border-yellow-500 border-4 shadow-2xl shadow-yellow-400/60 scale-105')
+      }
+    }
   }
-  
+
   return classes.join(' ')
 })
 
 const handleClick = () => {
-  if (props.content) {
+  if (props.box) {
     emit('click')
   }
 }
@@ -77,6 +107,43 @@ const handleClick = () => {
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+.matching-animation {
+  animation: matchSuccess 0.8s ease-in-out;
+}
+
+@keyframes matchSuccess {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.1);
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+
+.error-animation {
+  animation: shake 0.6s ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  10%, 30%, 50%, 70%, 90% {
+    transform: translateX(-10px);
+  }
+  20%, 40%, 60%, 80% {
+    transform: translateX(10px);
   }
 }
 </style>

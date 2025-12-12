@@ -134,8 +134,8 @@
 </template>
 
 <script setup lang="ts">
-import { useVocabularyGameStore } from '../../stores/vocabularyGame'
-import VocabBox from '../../components/VocabBox.vue'
+import { useVocabularyGameStore } from '~/stores/vocabularyGame'
+import VocabBox from '~/components/VocabBox.vue'
 
 const store = useVocabularyGameStore()
 
