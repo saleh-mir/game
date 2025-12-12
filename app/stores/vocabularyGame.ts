@@ -45,6 +45,8 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
     isSidebarVisible: true
   }),
 
+  persist: true,
+
   actions: {
     parseCSV() {
       const lines = this.rawInput.trim().split('\n').filter(line => line.trim())
