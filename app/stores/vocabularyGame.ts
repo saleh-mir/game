@@ -45,7 +45,9 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
     isSidebarVisible: true
   }),
 
-  persist: true,
+  persist: {
+    storage: persistedState.localStorage
+  },
 
   actions: {
     parseCSV() {
