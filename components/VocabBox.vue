@@ -1,31 +1,41 @@
 <template>
   <div
-    v-if="content"
-    class="vocab-box relative flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all duration-200 cursor-pointer min-h-[100px] hover:scale-105"
+    v-if="box"
+    class="vocab-box relative flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all duration-200 cursor-pointer w-24 h-24 hover:scale-105"
     :class="boxClasses"
     @click="handleClick"
   >
     <span class="absolute top-1 left-2 text-xs font-mono opacity-50">
-      {{ keyboardKey }}
+      {{ box.pair.keyboardKey }}
     </span>
     <span class="text-center text-lg font-medium break-words">
-      {{ content }}
+      {{ box.type === 'word' ? box.pair.word : box.pair.meaning }}
     </span>
   </div>
   <div
     v-else
-    class="vocab-box-empty min-h-[100px] rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700 opacity-0"
+    class="vocab-box-empty w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-700 opacity-0"
   />
 </template>
 
 <script setup lang="ts">
-interface Props {
-  keyboardKey: string
-  content: string | null
-  isSelected: boolean
+interface VocabBox {
+  pair: VocabPair
   type: 'word' | 'meaning'
+}
+
+interface Props {
+  box: VocabBox | null
+  isSelected: boolean
   isMatching?: boolean
   isError?: boolean
+}
+
+interface VocabPair {
+  id: string
+  word: string
+  meaning: string
+  keyboardKey: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -39,13 +49,13 @@ const emit = defineEmits<{
 
 const boxClasses = computed(() => {
   const classes = []
-  
+
   if (props.isMatching) {
     classes.push('matching-animation bg-green-400 dark:bg-green-600 border-green-500')
   } else if (props.isError) {
     classes.push('error-animation bg-red-100 dark:bg-red-900 border-red-500')
-  } else {
-    if (props.type === 'word') {
+  } else if (props.box) {
+    if (props.box.type === 'word') {
       classes.push('bg-blue-50 dark:bg-blue-950 border-blue-300 dark:border-blue-700')
       if (props.isSelected) {
         classes.push('border-yellow-400 border-4 shadow-lg shadow-yellow-400/50')
@@ -57,12 +67,12 @@ const boxClasses = computed(() => {
       }
     }
   }
-  
+
   return classes.join(' ')
 })
 
 const handleClick = () => {
-  if (props.content) {
+  if (props.box) {
     emit('click')
   }
 }

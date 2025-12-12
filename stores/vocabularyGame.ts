@@ -7,13 +7,17 @@ export interface VocabPair {
   keyboardKey: string
 }
 
+interface VocabBox {
+  pair: VocabPair
+  type: 'word' | 'meaning'
+}
+
 interface VocabularyGameState {
   rawInput: string
   wordQueue: VocabPair[]
-  activeWords: (VocabPair | null)[]
-  activeMeanings: (VocabPair | null)[]
-  selectedWord: number | null
-  selectedMeaning: number | null
+  activeBoxes: (VocabBox | null)[]
+  selectedWordIndex: number | null
+  selectedMeaningIndex: number | null
   score: number
   isGameStarted: boolean
   matchingPairs: number[]
@@ -30,10 +34,9 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
   state: (): VocabularyGameState => ({
     rawInput: '',
     wordQueue: [],
-    activeWords: Array(26).fill(null),
-    activeMeanings: Array(26).fill(null),
-    selectedWord: null,
-    selectedMeaning: null,
+    activeBoxes: Array(26).fill(null),
+    selectedWordIndex: null,
+    selectedMeaningIndex: null,
     score: 0,
     isGameStarted: false,
     matchingPairs: [],
@@ -65,30 +68,41 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
 
     initializeGame() {
       this.parseCSV()
-      
+
       if (this.wordQueue.length === 0) {
         return
       }
 
       this.score = 0
-      this.selectedWord = null
-      this.selectedMeaning = null
+      this.selectedWordIndex = null
+      this.selectedMeaningIndex = null
       this.isGameStarted = true
 
       const initialPairs = this.wordQueue.slice(0, 26)
       this.wordQueue = this.wordQueue.slice(26)
 
-      this.activeWords = Array(26).fill(null)
-      this.activeMeanings = Array(26).fill(null)
+      this.activeBoxes = Array(26).fill(null)
 
-      initialPairs.forEach((pair, index) => {
-        pair.keyboardKey = KEYBOARD_KEYS[index]
-        this.activeWords[index] = { ...pair }
-      })
+      // Create boxes for words and meanings
+      const wordBoxes: VocabBox[] = initialPairs.map((pair, index) => ({
+        pair: { ...pair, keyboardKey: '' }, // Will be set based on grid position
+        type: 'word' as const
+      }))
 
-      const shuffledPairs = this.shuffleArray([...initialPairs])
-      shuffledPairs.forEach((pair, index) => {
-        this.activeMeanings[index] = { ...pair }
+      const meaningBoxes: VocabBox[] = initialPairs.map((pair, index) => ({
+        pair: { ...pair, keyboardKey: '' }, // Will be set based on grid position
+        type: 'meaning' as const
+      }))
+
+      // Combine and shuffle all boxes
+      const allBoxes = this.shuffleArray([...wordBoxes, ...meaningBoxes])
+
+      // Fill the grid with shuffled boxes and assign correct keyboard keys
+      allBoxes.forEach((box, index) => {
+        if (index < 26) {
+          box.pair.keyboardKey = KEYBOARD_KEYS[index]
+          this.activeBoxes[index] = box
+        }
       })
     },
 
@@ -101,46 +115,46 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
       return shuffled
     },
 
-    selectBox(type: 'word' | 'meaning', index: number) {
-      const box = type === 'word' ? this.activeWords[index] : this.activeMeanings[index]
-      
+    selectBox(index: number) {
+      const box = this.activeBoxes[index]
+
       if (!box) return
 
       if (this.matchingPairs.length > 0 || this.errorPairs.length > 0) {
         return
       }
 
-      if (type === 'word') {
-        if (this.selectedWord === index) {
-          this.selectedWord = null
+      if (box.type === 'word') {
+        if (this.selectedWordIndex === index) {
+          this.selectedWordIndex = null
           return
         }
-        this.selectedWord = index
+        this.selectedWordIndex = index
       } else {
-        if (this.selectedMeaning === index) {
-          this.selectedMeaning = null
+        if (this.selectedMeaningIndex === index) {
+          this.selectedMeaningIndex = null
           return
         }
-        this.selectedMeaning = index
+        this.selectedMeaningIndex = index
       }
 
       this.checkMatch()
     },
 
     checkMatch() {
-      if (this.selectedWord === null || this.selectedMeaning === null) {
+      if (this.selectedWordIndex === null || this.selectedMeaningIndex === null) {
         return
       }
 
-      const wordBox = this.activeWords[this.selectedWord]
-      const meaningBox = this.activeMeanings[this.selectedMeaning]
+      const wordBox = this.activeBoxes[this.selectedWordIndex]
+      const meaningBox = this.activeBoxes[this.selectedMeaningIndex]
 
-      if (!wordBox || !meaningBox) {
+      if (!wordBox || !meaningBox || wordBox.type !== 'word' || meaningBox.type !== 'meaning') {
         this.clearSelection()
         return
       }
 
-      if (wordBox.id === meaningBox.id) {
+      if (wordBox.pair.id === meaningBox.pair.id) {
         this.handleCorrectMatch()
       } else {
         this.handleIncorrectMatch()
@@ -148,24 +162,24 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
     },
 
     handleCorrectMatch() {
-      if (this.selectedWord === null || this.selectedMeaning === null) return
+      if (this.selectedWordIndex === null || this.selectedMeaningIndex === null) return
 
       this.score++
-      this.matchingPairs = [this.selectedWord, this.selectedMeaning]
+      this.matchingPairs = [this.selectedWordIndex, this.selectedMeaningIndex]
 
       setTimeout(() => {
-        if (this.selectedWord === null || this.selectedMeaning === null) return
+        if (this.selectedWordIndex === null || this.selectedMeaningIndex === null) return
 
-        this.replaceMatchedPair(this.selectedWord, this.selectedMeaning)
+        this.replaceMatchedPair(this.selectedWordIndex, this.selectedMeaningIndex)
         this.matchingPairs = []
         this.clearSelection()
       }, 800)
     },
 
     handleIncorrectMatch() {
-      if (this.selectedWord === null || this.selectedMeaning === null) return
-      
-      this.errorPairs = [this.selectedWord, this.selectedMeaning]
+      if (this.selectedWordIndex === null || this.selectedMeaningIndex === null) return
+
+      this.errorPairs = [this.selectedWordIndex, this.selectedMeaningIndex]
 
       setTimeout(() => {
         this.errorPairs = []
@@ -174,29 +188,54 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
     },
 
     replaceMatchedPair(wordIndex: number, meaningIndex: number) {
-      this.activeWords[wordIndex] = null
-      this.activeMeanings[meaningIndex] = null
+      this.activeBoxes[wordIndex] = null
+      this.activeBoxes[meaningIndex] = null
 
       if (this.wordQueue.length > 0) {
         const nextPair = this.wordQueue.shift()!
-        nextPair.keyboardKey = KEYBOARD_KEYS[wordIndex]
 
-        this.activeWords[wordIndex] = { ...nextPair }
-        
-        const availableMeaningSlots = this.activeMeanings
+        // Add new word box
+        const availableWordSlots = this.activeBoxes
           .map((box, idx) => box === null ? idx : -1)
           .filter(idx => idx !== -1)
-        
+
+        if (availableWordSlots.length > 0) {
+          const randomWordSlot = availableWordSlots[Math.floor(Math.random() * availableWordSlots.length)]
+          this.activeBoxes[randomWordSlot] = {
+            pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[randomWordSlot] },
+            type: 'word'
+          }
+        }
+
+        // Add new meaning box (use different slot than word if possible)
+        const availableMeaningSlots = this.activeBoxes
+          .map((box, idx) => box === null ? idx : -1)
+          .filter(idx => idx !== -1)
+
         if (availableMeaningSlots.length > 0) {
-          const randomSlot = availableMeaningSlots[Math.floor(Math.random() * availableMeaningSlots.length)]
-          this.activeMeanings[randomSlot] = { ...nextPair }
+          let randomMeaningSlot = availableMeaningSlots[Math.floor(Math.random() * availableMeaningSlots.length)]
+
+          // Try to avoid putting meaning in same slot as the word we just added
+          if (availableMeaningSlots.length > 1 && this.activeBoxes[randomMeaningSlot] &&
+              this.activeBoxes[randomMeaningSlot].type === 'word' &&
+              this.activeBoxes[randomMeaningSlot].pair.id === nextPair.id) {
+            const otherSlots = availableMeaningSlots.filter(slot => slot !== randomMeaningSlot)
+            if (otherSlots.length > 0) {
+              randomMeaningSlot = otherSlots[Math.floor(Math.random() * otherSlots.length)]
+            }
+          }
+
+          this.activeBoxes[randomMeaningSlot] = {
+            pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[randomMeaningSlot] },
+            type: 'meaning'
+          }
         }
       }
     },
 
     clearSelection() {
-      this.selectedWord = null
-      this.selectedMeaning = null
+      this.selectedWordIndex = null
+      this.selectedMeaningIndex = null
     },
 
     handleKeyPress(key: string) {
@@ -209,28 +248,17 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
         return
       }
 
-      if (this.selectedWord === null && this.selectedMeaning === null) {
-        if (this.activeWords[keyIndex]) {
-          this.selectBox('word', keyIndex)
-        }
-      } else if (this.selectedWord !== null && this.selectedMeaning === null) {
-        if (this.activeMeanings[keyIndex]) {
-          this.selectBox('meaning', keyIndex)
-        }
-      } else if (this.selectedWord === null && this.selectedMeaning !== null) {
-        if (this.activeWords[keyIndex]) {
-          this.selectBox('word', keyIndex)
-        }
+      if (this.activeBoxes[keyIndex]) {
+        this.selectBox(keyIndex)
       }
     },
 
     resetGame() {
       this.rawInput = ''
       this.wordQueue = []
-      this.activeWords = Array(26).fill(null)
-      this.activeMeanings = Array(26).fill(null)
-      this.selectedWord = null
-      this.selectedMeaning = null
+      this.activeBoxes = Array(26).fill(null)
+      this.selectedWordIndex = null
+      this.selectedMeaningIndex = null
       this.score = 0
       this.isGameStarted = false
       this.matchingPairs = []
@@ -240,9 +268,9 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
 
   getters: {
     isGameComplete(): boolean {
-      return this.isGameStarted && 
-             this.wordQueue.length === 0 && 
-             this.activeWords.every(box => box === null)
+      return this.isGameStarted &&
+             this.wordQueue.length === 0 &&
+             this.activeBoxes.every(box => box === null)
     }
   }
 })

@@ -49,9 +49,10 @@
         <p><strong>How to play:</strong></p>
         <ul class="list-disc list-inside space-y-1">
           <li>Paste word pairs in CSV format</li>
-          <li>Click or press keyboard keys to select</li>
-          <li>Match words with their meanings</li>
-          <li>Correct matches disappear and new words appear</li>
+          <li>Click a word box (blue), then click its matching meaning box (green)</li>
+          <li>Use keyboard keys (Q-M) to select boxes</li>
+          <li>Correct matches disappear with animation</li>
+          <li>Wrong matches show red shake animation</li>
         </ul>
       </div>
     </aside>
@@ -66,90 +67,39 @@
 
       <div v-else class="space-y-8">
         <div>
-          <h3 class="text-lg font-semibold mb-4 text-center text-blue-600 dark:text-blue-400">Words</h3>
+          <h3 class="text-lg font-semibold mb-4 text-center">Vocabulary Matching Game</h3>
           <div class="grid-container">
             <div class="keyboard-row">
               <VocabBox
-                v-for="(box, index) in store.activeWords.slice(0, 10)"
-                :key="`word-${index}`"
-                :keyboard-key="KEYBOARD_KEYS[index]"
-                :content="box?.word || null"
-                :is-selected="store.selectedWord === index"
+                v-for="(box, index) in store.activeBoxes.slice(0, 10)"
+                :key="`box-${index}`"
+                :box="box"
+                :is-selected="store.selectedWordIndex === index || store.selectedMeaningIndex === index"
                 :is-matching="store.matchingPairs.includes(index)"
                 :is-error="store.errorPairs.includes(index)"
-                type="word"
-                @click="() => store.selectBox('word', index)"
+                @click="() => store.selectBox(index)"
               />
             </div>
             <div class="keyboard-row keyboard-row-offset-1">
               <VocabBox
-                v-for="(box, index) in store.activeWords.slice(10, 19)"
-                :key="`word-${index + 10}`"
-                :keyboard-key="KEYBOARD_KEYS[index + 10]"
-                :content="box?.word || null"
-                :is-selected="store.selectedWord === (index + 10)"
+                v-for="(box, index) in store.activeBoxes.slice(10, 19)"
+                :key="`box-${index + 10}`"
+                :box="box"
+                :is-selected="store.selectedWordIndex === (index + 10) || store.selectedMeaningIndex === (index + 10)"
                 :is-matching="store.matchingPairs.includes(index + 10)"
                 :is-error="store.errorPairs.includes(index + 10)"
-                type="word"
-                @click="() => store.selectBox('word', index + 10)"
+                @click="() => store.selectBox(index + 10)"
               />
             </div>
             <div class="keyboard-row keyboard-row-offset-2">
               <VocabBox
-                v-for="(box, index) in store.activeWords.slice(19, 26)"
-                :key="`word-${index + 19}`"
-                :keyboard-key="KEYBOARD_KEYS[index + 19]"
-                :content="box?.word || null"
-                :is-selected="store.selectedWord === (index + 19)"
+                v-for="(box, index) in store.activeBoxes.slice(19, 26)"
+                :key="`box-${index + 19}`"
+                :box="box"
+                :is-selected="store.selectedWordIndex === (index + 19) || store.selectedMeaningIndex === (index + 19)"
                 :is-matching="store.matchingPairs.includes(index + 19)"
                 :is-error="store.errorPairs.includes(index + 19)"
-                type="word"
-                @click="() => store.selectBox('word', index + 19)"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class="border-t-4 border-gray-300 dark:border-gray-700 pt-8">
-          <h3 class="text-lg font-semibold mb-4 text-center text-green-600 dark:text-green-400">Meanings</h3>
-          <div class="grid-container">
-            <div class="keyboard-row">
-              <VocabBox
-                v-for="(box, index) in store.activeMeanings.slice(0, 10)"
-                :key="`meaning-${index}`"
-                :keyboard-key="KEYBOARD_KEYS[index]"
-                :content="box?.meaning || null"
-                :is-selected="store.selectedMeaning === index"
-                :is-matching="store.matchingPairs.includes(index)"
-                :is-error="store.errorPairs.includes(index)"
-                type="meaning"
-                @click="() => store.selectBox('meaning', index)"
-              />
-            </div>
-            <div class="keyboard-row keyboard-row-offset-1">
-              <VocabBox
-                v-for="(box, index) in store.activeMeanings.slice(10, 19)"
-                :key="`meaning-${index + 10}`"
-                :keyboard-key="KEYBOARD_KEYS[index + 10]"
-                :content="box?.meaning || null"
-                :is-selected="store.selectedMeaning === (index + 10)"
-                :is-matching="store.matchingPairs.includes(index + 10)"
-                :is-error="store.errorPairs.includes(index + 10)"
-                type="meaning"
-                @click="() => store.selectBox('meaning', index + 10)"
-              />
-            </div>
-            <div class="keyboard-row keyboard-row-offset-2">
-              <VocabBox
-                v-for="(box, index) in store.activeMeanings.slice(19, 26)"
-                :key="`meaning-${index + 19}`"
-                :keyboard-key="KEYBOARD_KEYS[index + 19]"
-                :content="box?.meaning || null"
-                :is-selected="store.selectedMeaning === (index + 19)"
-                :is-matching="store.matchingPairs.includes(index + 19)"
-                :is-error="store.errorPairs.includes(index + 19)"
-                type="meaning"
-                @click="() => store.selectBox('meaning', index + 19)"
+                @click="() => store.selectBox(index + 19)"
               />
             </div>
           </div>
@@ -225,7 +175,6 @@ const handleKeyPress = (event: KeyboardEvent) => {
 
 .keyboard-row > * {
   flex: 0 0 auto;
-  width: 120px;
 }
 </style>
 
