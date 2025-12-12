@@ -46,7 +46,7 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
   }),
 
   persist: {
-    storage: persistedState.localStorage
+    storage: piniaPluginPersistedstate.localStorage(),
   },
 
   actions: {
@@ -65,7 +65,7 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
             word,
             meaning,
             keyboardKey: ''
-          })
+          } as VocabPair)
         }
       })
 
@@ -90,12 +90,12 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
       this.activeBoxes = Array(26).fill(null)
 
       // Create boxes for words and meanings
-      const wordBoxes: VocabBox[] = initialPairs.map((pair, index) => ({
+      const wordBoxes: VocabBox[] = initialPairs.map((pair, _index) => ({
         pair: { ...pair, keyboardKey: '' }, // Will be set based on grid position
         type: 'word' as const
       }))
 
-      const meaningBoxes: VocabBox[] = initialPairs.map((pair, index) => ({
+      const meaningBoxes: VocabBox[] = initialPairs.map((pair, _index) => ({
         pair: { ...pair, keyboardKey: '' }, // Will be set based on grid position
         type: 'meaning' as const
       }))
@@ -106,7 +106,7 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
       // Fill the grid with shuffled boxes and assign correct keyboard keys
       allBoxes.forEach((box, index) => {
         if (index < 26) {
-          box.pair.keyboardKey = KEYBOARD_KEYS[index]
+          box.pair.keyboardKey = KEYBOARD_KEYS[index]!
           this.activeBoxes[index] = box
         }
       })
@@ -115,8 +115,10 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
     shuffleArray<T>(array: T[]): T[] {
       const shuffled = [...array]
       for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+        const j = Math.floor(Math.random() * (i + 1))
+        const temp = shuffled[i]!
+        shuffled[i] = shuffled[j]!
+        shuffled[j] = temp
       }
       return shuffled
     },
@@ -206,9 +208,9 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
           .filter(idx => idx !== -1)
 
         if (availableWordSlots.length > 0) {
-          const randomWordSlot = availableWordSlots[Math.floor(Math.random() * availableWordSlots.length)]
+          const randomWordSlot = availableWordSlots[Math.floor(Math.random() * availableWordSlots.length)]!
           this.activeBoxes[randomWordSlot] = {
-            pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[randomWordSlot] },
+            pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[randomWordSlot]! },
             type: 'word'
           }
         }
@@ -219,20 +221,20 @@ export const useVocabularyGameStore = defineStore('vocabularyGame', {
           .filter(idx => idx !== -1)
 
         if (availableMeaningSlots.length > 0) {
-          let randomMeaningSlot = availableMeaningSlots[Math.floor(Math.random() * availableMeaningSlots.length)]
+          let randomMeaningSlot = availableMeaningSlots[Math.floor(Math.random() * availableMeaningSlots.length)]!
 
           // Try to avoid putting meaning in same slot as the word we just added
           if (availableMeaningSlots.length > 1 && this.activeBoxes[randomMeaningSlot] &&
-              this.activeBoxes[randomMeaningSlot].type === 'word' &&
-              this.activeBoxes[randomMeaningSlot].pair.id === nextPair.id) {
+              this.activeBoxes[randomMeaningSlot]!.type === 'word' &&
+              this.activeBoxes[randomMeaningSlot]!.pair.id === nextPair.id) {
             const otherSlots = availableMeaningSlots.filter(slot => slot !== randomMeaningSlot)
             if (otherSlots.length > 0) {
-              randomMeaningSlot = otherSlots[Math.floor(Math.random() * otherSlots.length)]
+              randomMeaningSlot = otherSlots[Math.floor(Math.random() * otherSlots.length)]!
             }
           }
 
           this.activeBoxes[randomMeaningSlot] = {
-            pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[randomMeaningSlot] },
+            pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[randomMeaningSlot]! },
             type: 'meaning'
           }
         }
