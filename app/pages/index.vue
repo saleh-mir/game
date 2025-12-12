@@ -13,28 +13,28 @@
       />
     </div>
 
-    <aside v-if="store.isSidebarVisible" class="w-80 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-8 border-r border-gray-300 dark:border-gray-600 flex flex-col gap-6 shadow-xl">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Vocabulary Game</h2>
+    <aside v-if="store.isSidebarVisible" class="w-80 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-6 border-r border-gray-300 dark:border-gray-600 flex flex-col gap-4 shadow-xl overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100">Vocabulary Game</h2>
         <UButton
           icon="i-heroicons-x-mark"
           color="gray"
           variant="ghost"
-          size="md"
+          size="sm"
           title="Hide sidebar"
           class="hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full"
           @click="store.toggleSidebar"
         />
       </div>
       
-      <UBadge v-if="store.isGameStarted" color="green" variant="solid" size="xl" class="mb-4">
-        <span class="text-lg px-2 py-1">🏆 Score: {{ store.score }}</span>
+      <UBadge v-if="store.isGameStarted" color="green" variant="solid" size="lg" class="mb-3">
+        <span class="text-base px-2">🏆 Score: {{ store.score }}</span>
       </UBadge>
       
       <ClientOnly>
         <UTextarea
           v-model="store.rawInput"
-          :rows="18"
+          :rows="12"
           :disabled="store.isGameStarted"
           placeholder="Paste CSV here (word,meaning)&#10;Example:&#10;hello,hola&#10;goodbye,adiós&#10;friend,amigo"
           class="w-full font-mono text-sm shadow-inner"
@@ -65,20 +65,18 @@
         </UButton>
       </div>
 
-      <div v-if="store.isGameComplete" class="p-6 bg-gradient-to-br from-green-100 to-green-200 dark:from-green-900 dark:to-green-800 rounded-xl text-center shadow-lg border-2 border-green-400 dark:border-green-600">
-        <p class="text-2xl font-bold mb-2">🎉 Game Complete!</p>
-        <p class="text-lg">Final Score: <span class="font-bold text-green-700 dark:text-green-300">{{ store.score }}</span></p>
+      <div v-if="store.isGameComplete" class="p-4 bg-gradient-to-br from-green-100 to-green-200 dark:from-green-900 dark:to-green-800 rounded-lg text-center shadow-md border border-green-400 dark:border-green-600">
+        <p class="text-xl font-bold mb-1">🎉 Complete!</p>
+        <p class="text-base">Score: <span class="font-bold">{{ store.score }}</span></p>
       </div>
 
-      <div class="text-sm text-gray-600 dark:text-gray-400 space-y-2 bg-gray-50 dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
-        <p class="font-bold text-base">📚 How to play:</p>
-        <ul class="space-y-1.5 pl-2">
-          <li>• Paste word pairs in CSV format</li>
-          <li>• <span class="text-blue-600 dark:text-blue-400">Blue boxes</span> = words, <span class="text-green-600 dark:text-green-400">Green boxes</span> = meanings</li>
-          <li>• Click or use keyboard keys (Q-M)</li>
-          <li>• Match pairs to score points</li>
-          <li>• ✅ Correct = green animation</li>
-          <li>• ❌ Wrong = red shake</li>
+      <div class="text-xs text-gray-600 dark:text-gray-400 space-y-1.5 bg-gray-50 dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
+        <p class="font-bold text-sm mb-1">📚 How to play:</p>
+        <ul class="space-y-0.5 pl-1">
+          <li>• Paste word pairs (CSV format)</li>
+          <li>• <span class="text-blue-600 dark:text-blue-400">Blue</span> = words, <span class="text-green-600 dark:text-green-400">Green</span> = meanings</li>
+          <li>• Click or use keys (Q-M)</li>
+          <li>• Match pairs to score</li>
         </ul>
       </div>
     </aside>
@@ -149,6 +147,7 @@ const KEYBOARD_KEYS = [
 
 const startGame = () => {
   store.initializeGame()
+  store.toggleSidebar()
 }
 
 const resetGame = () => {
