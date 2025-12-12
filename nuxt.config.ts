@@ -1,9 +1,11 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   nitro: {
-    prerender: {
-      autoSubfolderIndex: false
-    }
+    preset: "cloudflare_module",
+    cloudflare: {
+      deployConfig: true,
+      nodeCompat: true
+    },
   },
   compatibilityDate: '2025-07-15',
     devtools: { enabled: true },
@@ -15,5 +17,10 @@ export default defineNuxtConfig({
       '@pinia/nuxt',
       'pinia-plugin-persistedstate/nuxt',
       '@nuxthub/core-nightly'
-    ]
+    ],
+    colorMode: {
+      preference: 'system',
+      fallback: 'light',
+      classSuffix: ''
+    }
   })

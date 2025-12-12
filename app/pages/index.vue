@@ -27,10 +27,6 @@
         />
       </div>
       
-      <UBadge v-if="store.isGameStarted" color="green" variant="solid" size="lg" class="mb-3">
-        <span class="text-base px-2">🏆 Score: {{ store.score }}</span>
-      </UBadge>
-      
       <ClientOnly>
         <UTextarea
           v-model="store.rawInput"
@@ -76,9 +72,28 @@
           <li>• Match pairs to score</li>
         </ul>
       </div>
+
+      <div class="mt-auto pt-4">
+        <UButton
+          :icon="colorMode.value === 'dark' ? 'i-heroicons-sun' : 'i-heroicons-moon'"
+          color="gray"
+          variant="soft"
+          block
+          size="lg"
+          @click="toggleDarkMode"
+        >
+          {{ colorMode.value === 'dark' ? 'Light Mode' : 'Dark Mode' }}
+        </UButton>
+      </div>
     </aside>
 
-    <main class="flex-1 p-8 overflow-auto bg-gray-50 dark:bg-gray-900">
+    <main class="flex-1 p-8 overflow-auto bg-gray-50 dark:bg-gray-900 relative">
+      <div v-if="store.isGameStarted" class="fixed top-6 right-6 z-50">
+        <UBadge color="green" variant="solid" size="lg">
+          <span class="text-lg px-3 py-1">🏆 Score: {{ store.score }}</span>
+        </UBadge>
+      </div>
+
       <div v-if="!store.isGameStarted" class="flex items-center justify-center h-full">
         <div class="text-center space-y-4">
           <div class="text-6xl mb-4">🎮</div>
@@ -139,6 +154,11 @@ definePageMeta({
 })
 
 const store = useVocabularyGameStore()
+const colorMode = useColorMode()
+
+const toggleDarkMode = () => {
+  colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
+}
 
 const KEYBOARD_KEYS = [
   'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P',
