@@ -3,7 +3,7 @@
     v-if="box"
     class="vocab-box relative flex flex-col items-center justify-center p-2 rounded-xl border-2 transition-all duration-200 cursor-pointer hover:scale-110 hover:shadow-lg overflow-visible"
     :class="boxClasses"
-    style="width: 96px !important; height: 96px !important; min-width: 96px !important; min-height: 96px !important; max-width: 96px !important; max-height: 96px !important;"
+    :style="boxStyles"
     @click="handleClick"
   >
     <span 
@@ -51,6 +51,9 @@
 interface VocabBox {
   pair: VocabPair
   type: 'word' | 'meaning'
+  fallDistance?: number
+  isNew?: boolean
+  row?: number
 }
 
 interface Props {
@@ -91,6 +94,13 @@ const boxClasses = computed(() => {
   } else if (props.isError) {
     classes.push('error-animation bg-gradient-to-br from-red-100 to-red-200 dark:from-red-900 dark:to-red-800 border-red-500 shadow-xl')
   } else if (props.box) {
+    // Add falling class if box has fallen
+    if (props.box.fallDistance && props.box.fallDistance > 0 && !props.box.isNew) {
+      classes.push('falling-animation')
+    } else if (props.box.isNew) {
+      classes.push('new-box-animation')
+    }
+
     if (props.box.type === 'word') {
       classes.push('bg-gradient-to-br from-blue-100 to-blue-200 dark:from-blue-900 dark:to-blue-800 border-blue-400 dark:border-blue-600 text-blue-900 dark:text-blue-100 shadow-md')
       if (props.isSelected) {
@@ -107,15 +117,27 @@ const boxClasses = computed(() => {
   return classes.join(' ')
 })
 
-onMounted(() => {
-  if (props.box) {
-    console.log('VocabBox mounted with box:', {
-      type: props.box.type,
-      word: props.box.pair.word,
-      wordParts: props.box.pair.wordParts?.length,
-      meaningParts: props.box.pair.meaningParts?.length
-    })
+const boxStyles = computed(() => {
+  const styles: Record<string, string> = {
+    width: '96px',
+    height: '96px',
+    minWidth: '96px',
+    minHeight: '96px',
+    maxWidth: '96px',
+    maxHeight: '96px',
   }
+
+  if (props.box) {
+    const fallDistance = props.box.fallDistance || 0
+    const row = props.box.row || 0
+    
+    // Pass animation metadata via CSS variables
+    styles['--fall-distance'] = `${fallDistance * (96 + 12)}px` // box size + gap
+    styles['--cascade-delay'] = `${(2 - row) * 50}ms` // Bottom rows (higher index) animate first
+    styles['--fall-duration'] = `${Math.min(200 + fallDistance * 50, 400)}ms`
+  }
+
+  return styles
 })
 
 const handleClick = () => {
@@ -126,39 +148,52 @@ const handleClick = () => {
 </script>
 
 <style scoped>
-.vocab-box {
-  animation: fadeIn 0.3s ease-in;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 .matching-animation {
   animation: matchSuccess 0.8s ease-in-out;
 }
 
 @keyframes matchSuccess {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.1); }
+  50% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(0.5); opacity: 0; }
+}
+
+.falling-animation {
+  animation: fall-with-gravity var(--fall-duration) cubic-bezier(0.5, 0, 0.75, 0) var(--cascade-delay) both,
+             bounce-settle 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) calc(var(--fall-duration) + var(--cascade-delay)) both;
+}
+
+.new-box-animation {
+  animation: slide-in-top 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+@keyframes fall-with-gravity {
   0% {
-    transform: scale(1);
-  }
-  25% {
-    transform: scale(1.1);
-  }
-  50% {
-    transform: scale(1.15);
+    transform: translateY(calc(-1 * var(--fall-distance)));
     opacity: 1;
   }
   100% {
-    transform: scale(0.5);
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes bounce-settle {
+  0% { transform: translateY(0) scaleY(1); }
+  30% { transform: translateY(5px) scaleY(0.9); }
+  70% { transform: translateY(-3px) scaleY(1.05); }
+  100% { transform: translateY(0) scaleY(1); }
+}
+
+@keyframes slide-in-top {
+  0% {
+    transform: translateY(-150%) scale(0.8);
     opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
   }
 }
 

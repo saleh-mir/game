@@ -9,6 +9,9 @@ export interface CandyCrushVocabPair extends VocabPair {
 interface CandyCrushVocabBox {
   pair: CandyCrushVocabPair
   type: 'word' | 'meaning'
+  fallDistance?: number
+  isNew?: boolean
+  row?: number
 }
 
 interface CandyCrushState {
@@ -21,12 +24,28 @@ interface CandyCrushState {
   matchingPairs: number[]
   errorPairs: number[]
   isSidebarVisible: boolean
+  removedCount: number
+  targetReplenishCount: number
 }
 
 const KEYBOARD_KEYS = [
   'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P',
   'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L',
   'Z', 'X', 'C', 'V', 'B', 'N', 'M'
+]
+
+// Column definitions for falling logic
+const COLUMNS = [
+  [0, 10, 19], // Q, A, Z
+  [1, 11, 20], // W, S, X
+  [2, 12, 21], // E, D, C
+  [3, 13, 22], // R, F, V
+  [4, 14, 23], // T, G, B
+  [5, 15, 24], // Y, H, N
+  [6, 16, 25], // U, J, M
+  [7, 17],     // I, K
+  [8, 18],     // O, L
+  [9]          // P
 ]
 
 export const useCandyCrushStore = defineStore('candyCrush', {
@@ -39,7 +58,9 @@ export const useCandyCrushStore = defineStore('candyCrush', {
     isGameStarted: false,
     matchingPairs: [],
     errorPairs: [],
-    isSidebarVisible: true
+    isSidebarVisible: true,
+    removedCount: 0,
+    targetReplenishCount: 0
   }),
 
   persist: {
@@ -50,6 +71,8 @@ export const useCandyCrushStore = defineStore('candyCrush', {
       'score',
       'isGameStarted',
       'isSidebarVisible',
+      'removedCount',
+      'targetReplenishCount'
     ],
     afterHydrate: ({ store }) => {
       store.selectedWordIndex = null
@@ -77,6 +100,8 @@ export const useCandyCrushStore = defineStore('candyCrush', {
       this.selectedWordIndex = null
       this.selectedMeaningIndex = null
       this.isGameStarted = true
+      this.removedCount = 0
+      this.targetReplenishCount = Math.floor(Math.random() * 6) + 2 // Random 2-7
 
       // We have 26 slots total (Q-M). Each vocab pair needs 2 slots (word + meaning).
       const pairsPerBoard = Math.floor(KEYBOARD_KEYS.length / 2)
@@ -192,47 +217,117 @@ export const useCandyCrushStore = defineStore('candyCrush', {
     },
 
     replaceMatchedPair(wordIndex: number, meaningIndex: number) {
+      // 1. Remove the matched boxes
       this.activeBoxes[wordIndex] = null
       this.activeBoxes[meaningIndex] = null
+      this.removedCount += 2
 
-      if (this.wordQueue.length > 0) {
-        const nextPair = this.wordQueue.shift()!
+      // 2. Make boxes fall down within their columns
+      this.applyFalling()
 
-        // Add new word box
-        const availableWordSlots = this.activeBoxes
-          .map((box, idx) => box === null ? idx : -1)
-          .filter(idx => idx !== -1)
+      // 3. Replenish if threshold reached
+      if (this.removedCount >= this.targetReplenishCount) {
+        this.replenishBoxes()
+        this.removedCount = 0
+        this.targetReplenishCount = Math.floor(Math.random() * 6) + 2 // New random 2-7
+      }
+    },
 
-        if (availableWordSlots.length > 0) {
-          const randomWordSlot = availableWordSlots[Math.floor(Math.random() * availableWordSlots.length)]!
-          this.activeBoxes[randomWordSlot] = {
-            pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[randomWordSlot]! },
-            type: 'word'
+    applyFalling() {
+      COLUMNS.forEach(columnIndices => {
+        // Get the current boxes in this column with their current row index
+        const columnBoxes = columnIndices.map((idx, row) => {
+          const box = this.activeBoxes[idx]
+          if (box) {
+            return { box, currentRow: row }
           }
+          return null
+        })
+        
+        // Filter out the nulls (removed boxes)
+        const remainingBoxes = columnBoxes.filter(item => item !== null)
+        
+        // Calculate new positions and fall distances
+        const newColumn = Array(columnIndices.length).fill(null)
+        
+        // Fill from bottom to top
+        remainingBoxes.reverse().forEach((item, i) => {
+          const newRow = columnIndices.length - 1 - i
+          const newIndex = columnIndices[newRow]!
+          const fallDistance = newRow - item!.currentRow
+          
+          const box = item!.box
+          box.fallDistance = fallDistance
+          box.row = newRow
+          box.isNew = false
+          box.pair.keyboardKey = KEYBOARD_KEYS[newIndex]!
+          
+          newColumn[newRow] = box
+        })
+        
+        // Update the activeBoxes
+        columnIndices.forEach((idx, i) => {
+          this.activeBoxes[idx] = newColumn[i]
+        })
+      })
+    },
+
+    replenishBoxes() {
+      // Find all empty slots
+      const emptySlots = this.activeBoxes
+        .map((box, idx) => box === null ? idx : -1)
+        .filter(idx => idx !== -1)
+      
+      if (emptySlots.length === 0 || this.wordQueue.length === 0) return
+
+      // We replenish in pairs if possible
+      while (emptySlots.length >= 2 && this.wordQueue.length > 0) {
+        const nextPair = this.wordQueue.shift()!
+        
+        // Add word box
+        const wordSlotIdx = Math.floor(Math.random() * emptySlots.length)
+        const wordSlot = emptySlots.splice(wordSlotIdx, 1)[0]!
+        
+        // Find which row this slot is in
+        let wordRow = 0
+        COLUMNS.some(col => {
+          const rowIdx = col.indexOf(wordSlot)
+          if (rowIdx !== -1) {
+            wordRow = rowIdx
+            return true
+          }
+          return false
+        })
+
+        this.activeBoxes[wordSlot] = {
+          pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[wordSlot]! },
+          type: 'word',
+          fallDistance: 1, // Entry animation distance
+          isNew: true,
+          row: wordRow
         }
 
-        // Add new meaning box (use different slot than word if possible)
-        const availableMeaningSlots = this.activeBoxes
-          .map((box, idx) => box === null ? idx : -1)
-          .filter(idx => idx !== -1)
-
-        if (availableMeaningSlots.length > 0) {
-          let randomMeaningSlot = availableMeaningSlots[Math.floor(Math.random() * availableMeaningSlots.length)]!
-
-          // Try to avoid putting meaning in same slot as the word we just added
-          if (availableMeaningSlots.length > 1 && this.activeBoxes[randomMeaningSlot] &&
-              this.activeBoxes[randomMeaningSlot]!.type === 'word' &&
-              this.activeBoxes[randomMeaningSlot]!.pair.id === nextPair.id) {
-            const otherSlots = availableMeaningSlots.filter(slot => slot !== randomMeaningSlot)
-            if (otherSlots.length > 0) {
-              randomMeaningSlot = otherSlots[Math.floor(Math.random() * otherSlots.length)]!
-            }
+        // Add meaning box
+        const meaningSlotIdx = Math.floor(Math.random() * emptySlots.length)
+        const meaningSlot = emptySlots.splice(meaningSlotIdx, 1)[0]!
+        
+        // Find which row this slot is in
+        let meaningRow = 0
+        COLUMNS.some(col => {
+          const rowIdx = col.indexOf(meaningSlot)
+          if (rowIdx !== -1) {
+            meaningRow = rowIdx
+            return true
           }
+          return false
+        })
 
-          this.activeBoxes[randomMeaningSlot] = {
-            pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[randomMeaningSlot]! },
-            type: 'meaning'
-          }
+        this.activeBoxes[meaningSlot] = {
+          pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[meaningSlot]! },
+          type: 'meaning',
+          fallDistance: 1, // Entry animation distance
+          isNew: true,
+          row: meaningRow
         }
       }
     },
@@ -270,6 +365,8 @@ export const useCandyCrushStore = defineStore('candyCrush', {
       this.isGameStarted = false
       this.matchingPairs = []
       this.errorPairs = []
+      this.removedCount = 0
+      this.targetReplenishCount = 0
     },
 
     refreshActivePairs() {

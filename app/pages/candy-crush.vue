@@ -47,40 +47,20 @@
       </div>
 
       <div v-else class="flex items-center justify-center min-h-full py-8">
-        <div class="w-full max-w-4xl">
-          <div class="grid-container">
-            <div class="keyboard-row">
-              <VocabBox
-                v-for="(box, index) in store.activeBoxes.slice(0, 10)"
-                :key="`box-${index}`"
-                :box="box"
-                :is-selected="store.selectedWordIndex === index || store.selectedMeaningIndex === index"
-                :is-matching="store.matchingPairs.includes(index)"
-                :is-error="store.errorPairs.includes(index)"
-                @click="() => store.selectBox(index)"
-              />
-            </div>
-            <div class="keyboard-row keyboard-row-offset-1">
-              <VocabBox
-                v-for="(box, index) in store.activeBoxes.slice(10, 19)"
-                :key="`box-${index + 10}`"
-                :box="box"
-                :is-selected="store.selectedWordIndex === (index + 10) || store.selectedMeaningIndex === (index + 10)"
-                :is-matching="store.matchingPairs.includes(index + 10)"
-                :is-error="store.errorPairs.includes(index + 10)"
-                @click="() => store.selectBox(index + 10)"
-              />
-            </div>
-            <div class="keyboard-row keyboard-row-offset-2">
-              <VocabBox
-                v-for="(box, index) in store.activeBoxes.slice(19, 26)"
-                :key="`box-${index + 19}`"
-                :box="box"
-                :is-selected="store.selectedWordIndex === (index + 19) || store.selectedMeaningIndex === (index + 19)"
-                :is-matching="store.matchingPairs.includes(index + 19)"
-                :is-error="store.errorPairs.includes(index + 19)"
-                @click="() => store.selectBox(index + 19)"
-              />
+        <div class="w-full max-w-5xl">
+          <div class="grid-layout">
+            <div v-for="(column, colIdx) in columns" :key="colIdx" class="grid-column">
+              <div v-for="slotIdx in column" :key="slotIdx" class="grid-slot">
+                <VocabBox
+                  v-if="store.activeBoxes[slotIdx]"
+                  :key="store.activeBoxes[slotIdx]?.pair.id + '-' + store.activeBoxes[slotIdx]?.type"
+                  :box="store.activeBoxes[slotIdx]"
+                  :is-selected="store.selectedWordIndex === slotIdx || store.selectedMeaningIndex === slotIdx"
+                  :is-matching="store.matchingPairs.includes(slotIdx)"
+                  :is-error="store.errorPairs.includes(slotIdx)"
+                  @click="() => store.selectBox(slotIdx)"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -112,6 +92,19 @@ definePageMeta({
 
 const store = useCandyCrushStore()
 const isSettingsOpen = ref(false)
+
+const columns = [
+  [0, 10, 19], // Q, A, Z
+  [1, 11, 20], // W, S, X
+  [2, 12, 21], // E, D, C
+  [3, 13, 22], // R, F, V
+  [4, 14, 23], // T, G, B
+  [5, 15, 24], // Y, H, N
+  [6, 16, 25], // U, J, M
+  [7, 17],     // I, K
+  [8, 18],     // O, L
+  [9]          // P
+]
 
 const openSettings = () => {
   isSettingsOpen.value = true
@@ -159,37 +152,32 @@ const handleKeyPress = (event: KeyboardEvent) => {
 </script>
 
 <style scoped>
-.grid-container {
+.grid-layout {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.grid-column {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 0.75rem;
-  width: 100%;
 }
 
-.keyboard-row {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.75rem;
-  justify-content: center;
-  width: 100%;
+.grid-slot {
+  width: 96px;
+  height: 96px;
+  position: relative;
 }
 
-.keyboard-row-offset-1 {
-  margin-left: 2.5rem;
+.grid-slot > * {
+  width: 100% !important;
+  height: 100% !important;
 }
 
-.keyboard-row-offset-2 {
-  margin-left: 5rem;
-}
-
-.keyboard-row > * {
-  flex: 0 0 96px;
-  width: 96px !important;
-  height: 96px !important;
-  min-width: 96px !important;
-  min-height: 96px !important;
-  max-width: 96px !important;
-  max-height: 96px !important;
+/* Ensure boxes that are moving have a nice transition */
+.vocab-box {
+  z-index: 1;
 }
 </style>
