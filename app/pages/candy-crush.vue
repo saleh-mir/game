@@ -21,7 +21,7 @@
       </template>
     </GameSidebar>
 
-    <main class="flex-1 p-8 overflow-auto bg-gray-50 dark:bg-gray-900 relative">
+    <main class="flex-1 p-4 sm:p-8 overflow-auto bg-gray-50 dark:bg-gray-900 relative">
       <ClientOnly>
         <div v-if="store.isGameStarted" class="fixed top-6 right-6 z-50 flex items-center gap-3">
           <UBadge color="success" variant="solid" size="lg">
@@ -38,7 +38,7 @@
           />
         </div>
 
-        <div v-if="!store.isGameStarted" class="flex items-center justify-center h-full">
+        <div v-if="!store.isGameStarted" class="flex items-end justify-center h-full pb-20">
         <div class="text-center space-y-4">
           <div class="text-6xl mb-4">🍬</div>
           <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2">Welcome to Candy Crush!</h2>
@@ -46,8 +46,8 @@
         </div>
       </div>
 
-      <div v-else class="flex items-center justify-center min-h-full py-8">
-        <div class="w-full max-w-5xl">
+      <div v-else class="flex items-end justify-center min-h-full pt-8 pb-16 overflow-hidden">
+        <div class="w-full max-w-[95vw]">
           <div class="grid-layout">
             <div v-for="(column, colIdx) in columns" :key="colIdx" class="grid-column">
               <div v-for="slotIdx in column" :key="slotIdx" class="grid-slot">
@@ -93,18 +93,44 @@ definePageMeta({
 const store = useCandyCrushStore()
 const isSettingsOpen = ref(false)
 
-const columns = [
-  [0, 10, 19], // Q, A, Z
-  [1, 11, 20], // W, S, X
-  [2, 12, 21], // E, D, C
-  [3, 13, 22], // R, F, V
-  [4, 14, 23], // T, G, B
-  [5, 15, 24], // Y, H, N
-  [6, 16, 25], // U, J, M
-  [7, 17],     // I, K
-  [8, 18],     // O, L
-  [9]          // P
-]
+// Responsive grid dimensions
+const rows = ref(4)
+const cols = ref(10)
+
+const updateGridDimensions = () => {
+  const width = window.innerWidth
+  let newCols, newRows
+  if (width < 640) { // Mobile
+    newCols = 4
+    newRows = 5
+  } else if (width < 1024) { // Tablet
+    newCols = 8
+    newRows = 4
+  } else { // Desktop
+    newCols = 10
+    newRows = 4
+  }
+
+  if (newCols !== cols.value || newRows !== rows.value) {
+    cols.value = newCols
+    rows.value = newRows
+    if (store.isGameStarted) {
+      store.setGridSize(newRows, newCols)
+    }
+  }
+}
+
+const columns = computed(() => {
+  const result: number[][] = []
+  for (let c = 0; c < cols.value; c++) {
+    const column: number[] = []
+    for (let r = 0; r < rows.value; r++) {
+      column.push(r * cols.value + c)
+    }
+    result.push(column)
+  }
+  return result
+})
 
 const openSettings = () => {
   isSettingsOpen.value = true
@@ -115,13 +141,15 @@ const closeSettings = () => {
 }
 
 const KEYBOARD_KEYS = [
+  '1', '2', '3', '4', '5', '6', '7', '8', '9', '0',
   'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P',
-  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L',
-  'Z', 'X', 'C', 'V', 'B', 'N', 'M'
+  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';',
+  'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'
 ]
 
 const startGame = () => {
-  store.initializeGame()
+  updateGridDimensions()
+  store.initializeGame(rows.value, cols.value)
   store.toggleSidebar()
 }
 
@@ -130,10 +158,13 @@ const resetGame = () => {
 }
 
 onMounted(() => {
+  updateGridDimensions()
+  window.addEventListener('resize', updateGridDimensions)
   window.addEventListener('keydown', handleKeyPress)
 })
 
 onUnmounted(() => {
+  window.removeEventListener('resize', updateGridDimensions)
   window.removeEventListener('keydown', handleKeyPress)
 })
 
@@ -144,9 +175,17 @@ const handleKeyPress = (event: KeyboardEvent) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return
 
   const key = event.key.toUpperCase()
-  if (KEYBOARD_KEYS.includes(key)) {
+  
+  // Handle keys that might not be just upper letters (numbers, symbols)
+  let pressedKey = key
+  if (event.key === ';') pressedKey = ';'
+  if (event.key === ',') pressedKey = ','
+  if (event.key === '.') pressedKey = '.'
+  if (event.key === '/') pressedKey = '/'
+
+  if (KEYBOARD_KEYS.includes(pressedKey)) {
     event.preventDefault()
-    store.handleKeyPress(key)
+    store.handleKeyPress(pressedKey)
   }
 }
 </script>
@@ -166,8 +205,8 @@ const handleKeyPress = (event: KeyboardEvent) => {
 }
 
 .grid-slot {
-  width: 96px;
-  height: 96px;
+  width: clamp(80px, 20vw, 120px);
+  height: clamp(80px, 20vw, 120px);
   position: relative;
 }
 

@@ -26,32 +26,33 @@ interface CandyCrushState {
   isSidebarVisible: boolean
   removedCount: number
   targetReplenishCount: number
+  gridSize: { rows: number; cols: number }
 }
 
 const KEYBOARD_KEYS = [
+  '1', '2', '3', '4', '5', '6', '7', '8', '9', '0',
   'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P',
-  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L',
-  'Z', 'X', 'C', 'V', 'B', 'N', 'M'
+  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';',
+  'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'
 ]
 
-// Column definitions for falling logic
-const COLUMNS = [
-  [0, 10, 19], // Q, A, Z
-  [1, 11, 20], // W, S, X
-  [2, 12, 21], // E, D, C
-  [3, 13, 22], // R, F, V
-  [4, 14, 23], // T, G, B
-  [5, 15, 24], // Y, H, N
-  [6, 16, 25], // U, J, M
-  [7, 17],     // I, K
-  [8, 18],     // O, L
-  [9]          // P
-]
+// Generate columns dynamically based on rows and cols
+const getColumns = (rows: number, cols: number) => {
+  const columns: number[][] = []
+  for (let c = 0; c < cols; c++) {
+    const column: number[] = []
+    for (let r = 0; r < rows; r++) {
+      column.push(r * cols + c)
+    }
+    columns.push(column)
+  }
+  return columns
+}
 
 export const useCandyCrushStore = defineStore('candyCrush', {
   state: (): CandyCrushState => ({
     wordQueue: [],
-    activeBoxes: Array(26).fill(null),
+    activeBoxes: Array(40).fill(null),
     selectedWordIndex: null,
     selectedMeaningIndex: null,
     score: 0,
@@ -60,7 +61,8 @@ export const useCandyCrushStore = defineStore('candyCrush', {
     errorPairs: [],
     isSidebarVisible: true,
     removedCount: 0,
-    targetReplenishCount: 0
+    targetReplenishCount: 0,
+    gridSize: { rows: 4, cols: 10 }
   }),
 
   persist: {
@@ -72,7 +74,8 @@ export const useCandyCrushStore = defineStore('candyCrush', {
       'isGameStarted',
       'isSidebarVisible',
       'removedCount',
-      'targetReplenishCount'
+      'targetReplenishCount',
+      'gridSize'
     ],
     afterHydrate: ({ store }) => {
       store.selectedWordIndex = null
@@ -83,12 +86,15 @@ export const useCandyCrushStore = defineStore('candyCrush', {
   },
 
   actions: {
-    initializeGame() {
+    initializeGame(rows: number = 4, cols: number = 10) {
       const vocabularyStore = useVocabularyStore()
       
       if (vocabularyStore.vocabPairs.length === 0) {
         return
       }
+
+      this.gridSize = { rows, cols }
+      const totalSlots = rows * cols
 
       // Shuffle the source list so each run feels different
       this.wordQueue = this.shuffleArray(vocabularyStore.vocabPairs).map(pair => ({
@@ -103,32 +109,40 @@ export const useCandyCrushStore = defineStore('candyCrush', {
       this.removedCount = 0
       this.targetReplenishCount = Math.floor(Math.random() * 6) + 2 // Random 2-7
 
-      // We have 26 slots total (Q-M). Each vocab pair needs 2 slots (word + meaning).
-      const pairsPerBoard = Math.floor(KEYBOARD_KEYS.length / 2)
+      // Calculate pairs needed to fill the board
+      const pairsPerBoard = Math.floor(totalSlots / 2)
       const initialPairs = this.wordQueue.slice(0, pairsPerBoard)
       this.wordQueue = this.wordQueue.slice(pairsPerBoard)
 
-      this.activeBoxes = Array(26).fill(null)
+      this.activeBoxes = Array(40).fill(null)
 
       // Create boxes for words and meanings
       const wordBoxes: CandyCrushVocabBox[] = initialPairs.map((pair, _index) => ({
-        pair: { ...pair, keyboardKey: '' }, // Will be set based on grid position
-        type: 'word' as const
+        pair: { ...pair, keyboardKey: '' },
+        type: 'word' as const,
+        isNew: true,
+        row: 0 // Will be set during distribution
       }))
 
       const meaningBoxes: CandyCrushVocabBox[] = initialPairs.map((pair, _index) => ({
-        pair: { ...pair, keyboardKey: '' }, // Will be set based on grid position
-        type: 'meaning' as const
+        pair: { ...pair, keyboardKey: '' },
+        type: 'meaning' as const,
+        isNew: true,
+        row: 0
       }))
 
-      // Combine and shuffle all boxes (13 word boxes + 13 meaning boxes = 26 total)
+      // Combine and shuffle all boxes
       const allBoxes = this.shuffleArray([...wordBoxes, ...meaningBoxes])
 
-      // Fill the grid with shuffled boxes and assign correct keyboard keys
+      // Fill the grid within visibility range
       allBoxes.forEach((box, index) => {
-        if (index < 26) {
-          box.pair.keyboardKey = KEYBOARD_KEYS[index]!
-          this.activeBoxes[index] = box
+        if (index < totalSlots) {
+          const r = Math.floor(index / cols)
+          const c = index % cols
+          const actualIndex = r * cols + c
+          box.pair.keyboardKey = KEYBOARD_KEYS[actualIndex]!
+          box.row = r
+          this.activeBoxes[actualIndex] = box
         }
       })
     },
@@ -234,7 +248,10 @@ export const useCandyCrushStore = defineStore('candyCrush', {
     },
 
     applyFalling() {
-      COLUMNS.forEach(columnIndices => {
+      const { rows, cols } = this.gridSize
+      const columns = getColumns(rows, cols)
+
+      columns.forEach(columnIndices => {
         // Get the current boxes in this column with their current row index
         const columnBoxes = columnIndices.map((idx, row) => {
           const box = this.activeBoxes[idx]
@@ -273,9 +290,12 @@ export const useCandyCrushStore = defineStore('candyCrush', {
     },
 
     replenishBoxes() {
-      // Find all empty slots
+      const { rows, cols } = this.gridSize
+      const totalSlots = rows * cols
+
+      // Find all empty slots within the visible grid
       const emptySlots = this.activeBoxes
-        .map((box, idx) => box === null ? idx : -1)
+        .map((box, idx) => (idx < totalSlots && box === null) ? idx : -1)
         .filter(idx => idx !== -1)
       
       if (emptySlots.length === 0 || this.wordQueue.length === 0) return
@@ -287,17 +307,7 @@ export const useCandyCrushStore = defineStore('candyCrush', {
         // Add word box
         const wordSlotIdx = Math.floor(Math.random() * emptySlots.length)
         const wordSlot = emptySlots.splice(wordSlotIdx, 1)[0]!
-        
-        // Find which row this slot is in
-        let wordRow = 0
-        COLUMNS.some(col => {
-          const rowIdx = col.indexOf(wordSlot)
-          if (rowIdx !== -1) {
-            wordRow = rowIdx
-            return true
-          }
-          return false
-        })
+        const wordRow = Math.floor(wordSlot / cols)
 
         this.activeBoxes[wordSlot] = {
           pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[wordSlot]! },
@@ -310,17 +320,7 @@ export const useCandyCrushStore = defineStore('candyCrush', {
         // Add meaning box
         const meaningSlotIdx = Math.floor(Math.random() * emptySlots.length)
         const meaningSlot = emptySlots.splice(meaningSlotIdx, 1)[0]!
-        
-        // Find which row this slot is in
-        let meaningRow = 0
-        COLUMNS.some(col => {
-          const rowIdx = col.indexOf(meaningSlot)
-          if (rowIdx !== -1) {
-            meaningRow = rowIdx
-            return true
-          }
-          return false
-        })
+        const meaningRow = Math.floor(meaningSlot / cols)
 
         this.activeBoxes[meaningSlot] = {
           pair: { ...nextPair, keyboardKey: KEYBOARD_KEYS[meaningSlot]! },
@@ -358,7 +358,7 @@ export const useCandyCrushStore = defineStore('candyCrush', {
 
     resetGame() {
       this.wordQueue = []
-      this.activeBoxes = Array(26).fill(null)
+      this.activeBoxes = Array(40).fill(null)
       this.selectedWordIndex = null
       this.selectedMeaningIndex = null
       this.score = 0
@@ -393,6 +393,10 @@ export const useCandyCrushStore = defineStore('candyCrush', {
         }
         return box
       })
+    },
+
+    setGridSize(rows: number, cols: number) {
+      this.gridSize = { rows, cols }
     }
   },
 

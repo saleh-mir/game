@@ -7,7 +7,7 @@
     @click="handleClick"
   >
     <span 
-      class="absolute text-[10px] font-bold font-mono opacity-50 z-10"
+      class="absolute text-[10px] font-bold font-mono opacity-50 z-10 hidden sm:block"
       style="top: 4px; left: 4px;"
     >
       {{ box.pair.keyboardKey }}
@@ -119,12 +119,8 @@ const boxClasses = computed(() => {
 
 const boxStyles = computed(() => {
   const styles: Record<string, string> = {
-    width: '96px',
-    height: '96px',
-    minWidth: '96px',
-    minHeight: '96px',
-    maxWidth: '96px',
-    maxHeight: '96px',
+    width: '100%',
+    height: '100%',
   }
 
   if (props.box) {
@@ -132,8 +128,11 @@ const boxStyles = computed(() => {
     const row = props.box.row || 0
     
     // Pass animation metadata via CSS variables
-    styles['--fall-distance'] = `${fallDistance * (96 + 12)}px` // box size + gap
-    styles['--cascade-delay'] = `${(2 - row) * 50}ms` // Bottom rows (higher index) animate first
+    const isMobile = window.innerWidth < 640
+    const boxSize = isMobile ? Math.min(Math.max(80, window.innerWidth * 0.2), 120) : Math.min(120, window.innerWidth * 0.09)
+    const gap = 12
+    styles['--fall-distance'] = `${fallDistance * (boxSize + gap)}px`
+    styles['--cascade-delay'] = `${(3 - row) * 50}ms` // Max rows is 4, so (3-row) staggers bottom-up
     styles['--fall-duration'] = `${Math.min(200 + fallDistance * 50, 400)}ms`
   }
 
