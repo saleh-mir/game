@@ -67,7 +67,8 @@ export const useCandyCrushStore = defineStore('candyCrush', {
         return
       }
 
-      this.wordQueue = vocabularyStore.vocabPairs.map(pair => ({
+      // Shuffle the source list so each run feels different
+      this.wordQueue = this.shuffleArray(vocabularyStore.vocabPairs).map(pair => ({
         ...pair,
         keyboardKey: ''
       }))
@@ -77,8 +78,10 @@ export const useCandyCrushStore = defineStore('candyCrush', {
       this.selectedMeaningIndex = null
       this.isGameStarted = true
 
-      const initialPairs = this.wordQueue.slice(0, 26)
-      this.wordQueue = this.wordQueue.slice(26)
+      // We have 26 slots total (Q-M). Each vocab pair needs 2 slots (word + meaning).
+      const pairsPerBoard = Math.floor(KEYBOARD_KEYS.length / 2)
+      const initialPairs = this.wordQueue.slice(0, pairsPerBoard)
+      this.wordQueue = this.wordQueue.slice(pairsPerBoard)
 
       this.activeBoxes = Array(26).fill(null)
 
@@ -93,7 +96,7 @@ export const useCandyCrushStore = defineStore('candyCrush', {
         type: 'meaning' as const
       }))
 
-      // Combine and shuffle all boxes
+      // Combine and shuffle all boxes (13 word boxes + 13 meaning boxes = 26 total)
       const allBoxes = this.shuffleArray([...wordBoxes, ...meaningBoxes])
 
       // Fill the grid with shuffled boxes and assign correct keyboard keys
@@ -267,6 +270,32 @@ export const useCandyCrushStore = defineStore('candyCrush', {
       this.isGameStarted = false
       this.matchingPairs = []
       this.errorPairs = []
+    },
+
+    refreshActivePairs() {
+      const vocabularyStore = useVocabularyStore()
+      
+      // Update wordQueue
+      this.wordQueue = this.wordQueue.map(item => {
+        const latest = vocabularyStore.vocabPairs.find(p => p.id === item.id)
+        if (latest) {
+          return { ...latest, keyboardKey: item.keyboardKey }
+        }
+        return item
+      })
+
+      // Update activeBoxes
+      this.activeBoxes = this.activeBoxes.map(box => {
+        if (!box) return null
+        const latest = vocabularyStore.vocabPairs.find(p => p.id === box.pair.id)
+        if (latest) {
+          return {
+            ...box,
+            pair: { ...latest, keyboardKey: box.pair.keyboardKey }
+          }
+        }
+        return box
+      })
     }
   },
 

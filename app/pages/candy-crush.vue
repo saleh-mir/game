@@ -89,7 +89,7 @@
     </main>
 
     <!-- Settings Slide-over -->
-    <USlideover v-model:open="isSettingsOpen" title="Column Mapping Settings">
+    <USlideover v-model:open="isSettingsOpen" title="Column Mapping Settings" class="!w-[600px] max-w-[90vw]">
       <template #body>
         <div class="p-6">
           <ColumnMappingSettings @close="closeSettings" />
@@ -146,6 +146,9 @@ onUnmounted(() => {
 
 const handleKeyPress = (event: KeyboardEvent) => {
   if (!store.isGameStarted) return
+
+  // Don't intercept if modifier keys are pressed (e.g., Cmd+R, Ctrl+F)
+  if (event.ctrlKey || event.metaKey || event.altKey) return
 
   const key = event.key.toUpperCase()
   if (KEYBOARD_KEYS.includes(key)) {

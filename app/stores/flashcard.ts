@@ -253,6 +253,14 @@ export const useFlashcardStore = defineStore('flashcard', {
       this.phaseStartedAtMs = null
       this.phaseRemainingMs = 0
       this.reviewedCards = new Set()
+    },
+
+    refreshActiveCards() {
+      const vocabularyStore = useVocabularyStore()
+      this.cards = this.cards.map(card => {
+        const latest = vocabularyStore.vocabPairs.find(p => p.id === card.id)
+        return latest || card
+      })
     }
   },
 

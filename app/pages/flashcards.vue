@@ -74,6 +74,8 @@
             v-if="store.currentCard"
             :word="store.currentCard.word"
             :meaning="store.currentCard.meaning"
+            :word-parts="store.currentCard.wordParts"
+            :meaning-parts="store.currentCard.meaningParts"
             :is-flipped="store.isFlipped"
             :show-progress-bar="store.settings.showProgressBar"
             :progress-percent="progressPercent"
@@ -129,9 +131,12 @@
       </div>
       </main>
 
-      <USlideover v-model:open="isSettingsOpen" title="Flashcard Settings">
+      <USlideover v-model:open="isSettingsOpen" title="Flashcard Settings" class="!w-[600px] max-w-[90vw]">
         <template #body>
           <div class="p-6 space-y-6">
+            <div class="space-y-3 text-base font-semibold text-gray-900 dark:text-white border-b pb-4 mb-4 border-gray-200 dark:border-gray-700">
+              Game Settings
+            </div>
             <div class="space-y-3">
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 Display Time ({{ localSettings.flipDelayMs }}ms)
@@ -199,6 +204,13 @@
               <p class="text-xs text-gray-500 dark:text-gray-400">
                 Randomize card order each time you start
               </p>
+            </div>
+
+            <div class="pt-8 space-y-6">
+              <div class="text-base font-semibold text-gray-900 dark:text-white border-b pb-4 border-gray-200 dark:border-gray-700">
+                Vocabulary Settings
+              </div>
+              <ColumnMappingSettings @close="closeSettings" />
             </div>
 
             <div class="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
@@ -350,6 +362,9 @@ onUnmounted(() => {
 
 const handleKeyPress = (event: KeyboardEvent) => {
   if (!store.isGameStarted || store.isGameComplete) return
+
+  // Don't intercept if modifier keys are pressed
+  if (event.ctrlKey || event.metaKey || event.altKey) return
 
   if (event.key === ' ' || event.key === 'Spacebar') {
     event.preventDefault()

@@ -36,9 +36,9 @@
           :key="mapping.columnIndex"
           class="border border-gray-200 dark:border-gray-700 rounded-xl p-5 bg-gray-50 dark:bg-gray-800"
         >
-          <div class="flex items-start space-x-4">
+          <div class="grid grid-cols-1 md:grid-cols-10 gap-4 items-end">
             <!-- Column Name -->
-            <div class="flex-1 min-w-0">
+            <div class="md:col-span-4 min-w-0">
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Column {{ mapping.columnIndex + 1 }}
               </label>
@@ -51,7 +51,7 @@
             </div>
 
             <!-- Display In Selector -->
-            <div class="flex-1 min-w-0">
+            <div class="md:col-span-3 min-w-0">
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Show in
               </label>
@@ -72,15 +72,16 @@
               </div>
             </div>
 
-            <!-- Order (only for meaning columns) -->
-            <div v-if="mapping.displayIn === 'meaning'" class="flex-1 min-w-0">
+            <!-- Font Size -->
+            <div v-if="mapping.displayIn !== 'ignore'" class="md:col-span-3 min-w-0">
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Order
+                Font Size (px)
               </label>
               <input
-                v-model.number="mapping.order"
+                v-model.number="mapping.fontSize"
                 type="number"
-                min="0"
+                min="8"
+                max="72"
                 class="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-gray-100 focus:border-transparent transition-all"
               >
             </div>
@@ -95,14 +96,24 @@
       <div class="grid grid-cols-2 gap-4">
         <div class="border border-blue-200 dark:border-blue-700 rounded-xl p-5 bg-blue-50 dark:bg-blue-950/30">
           <div class="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-2 uppercase tracking-wider">Word Box</div>
-          <div class="text-sm font-medium text-blue-900 dark:text-blue-100">
-            {{ previewWord }}
+          <div class="flex flex-wrap gap-x-2 items-baseline text-blue-900 dark:text-blue-100">
+            <template v-if="previewWordParts.length > 0">
+              <span v-for="(part, index) in previewWordParts" :key="index" :style="{ fontSize: `${part.fontSize}px` }">
+                {{ part.text }}
+              </span>
+            </template>
+            <span v-else class="text-sm italic opacity-50">No word columns</span>
           </div>
         </div>
         <div class="border border-green-200 dark:border-green-700 rounded-xl p-5 bg-green-50 dark:bg-green-950/30">
           <div class="text-xs font-semibold text-green-700 dark:text-green-300 mb-2 uppercase tracking-wider">Meaning Box</div>
-          <div class="text-sm font-medium text-green-900 dark:text-green-100 whitespace-pre-line">
-            {{ previewMeaning }}
+          <div class="flex flex-col text-green-900 dark:text-green-100">
+            <template v-if="previewMeaningParts.length > 0">
+              <div v-for="(part, index) in previewMeaningParts" :key="index" :style="{ fontSize: `${part.fontSize}px` }" class="leading-tight">
+                {{ part.text }}
+              </div>
+            </template>
+            <span v-else class="text-sm italic opacity-50">No meaning columns</span>
           </div>
         </div>
       </div>
@@ -150,18 +161,18 @@ const previewFirstRow = computed(() => {
   return lines[0] || 'No data available'
 })
 
-const previewWord = computed(() => {
-  const wordMappings = localMappings.value
+const previewWordParts = computed(() => {
+  return localMappings.value
     .filter(m => m.displayIn === 'word')
     .sort((a, b) => a.order - b.order)
-  return wordMappings.map(m => m.columnName).join(' ') || 'No word columns selected'
+    .map(m => ({ text: m.columnName, fontSize: m.fontSize }))
 })
 
-const previewMeaning = computed(() => {
-  const meaningMappings = localMappings.value
+const previewMeaningParts = computed(() => {
+  return localMappings.value
     .filter(m => m.displayIn === 'meaning')
     .sort((a, b) => a.order - b.order)
-  return meaningMappings.map(m => m.columnName).join('\n') || 'No meaning columns selected'
+    .map(m => ({ text: m.columnName, fontSize: m.fontSize }))
 })
 
 // Methods

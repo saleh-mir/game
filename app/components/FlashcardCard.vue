@@ -9,8 +9,17 @@
         <div v-if="!isFlipped" key="word" class="flashcard-face">
           <div class="flashcard-content">
             <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-6 uppercase tracking-wider">Word</div>
-            <div class="text-6xl font-bold text-gray-900 dark:text-white">
-              {{ word }}
+            <div class="flex flex-wrap gap-x-3 justify-center items-baseline text-gray-900 dark:text-white">
+              <template v-if="wordParts && wordParts.length > 0">
+                <span v-for="(part, index) in wordParts" :key="index" :style="{ fontSize: `${part.fontSize * 3}px`, lineHeight: 1.2 }">
+                  {{ part.text }}
+                </span>
+              </template>
+              <template v-else>
+                <div class="text-6xl font-bold">
+                  {{ word }}
+                </div>
+              </template>
             </div>
           </div>
         </div>
@@ -18,8 +27,17 @@
         <div v-else key="meaning" class="flashcard-face">
           <div class="flashcard-content">
             <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-6 uppercase tracking-wider">Meaning</div>
-            <div class="text-4xl font-semibold text-gray-900 dark:text-white whitespace-pre-line">
-              {{ meaning }}
+            <div class="flex flex-col items-center text-gray-900 dark:text-white">
+              <template v-if="meaningParts && meaningParts.length > 0">
+                <div v-for="(part, index) in meaningParts" :key="index" :style="{ fontSize: `${part.fontSize * 3}px`, lineHeight: 1.2 }">
+                  {{ part.text }}
+                </div>
+              </template>
+              <template v-else>
+                <div class="text-4xl font-semibold whitespace-pre-line">
+                  {{ meaning }}
+                </div>
+              </template>
             </div>
           </div>
         </div>
@@ -29,9 +47,16 @@
 </template>
 
 <script setup lang="ts">
+interface VocabPart {
+  text: string
+  fontSize: number
+}
+
 interface Props {
   word: string
   meaning: string
+  wordParts?: VocabPart[]
+  meaningParts?: VocabPart[]
   isFlipped: boolean
   showProgressBar: boolean
   progressPercent: number

@@ -1,9 +1,16 @@
 import { defineStore } from 'pinia'
 
+export interface VocabPart {
+  text: string
+  fontSize: number
+}
+
 export interface VocabPair {
   id: string
   word: string
   meaning: string
+  wordParts: VocabPart[]
+  meaningParts: VocabPart[]
 }
 
 export interface ColumnMapping {
@@ -11,6 +18,7 @@ export interface ColumnMapping {
   columnName: string
   displayIn: 'word' | 'meaning' | 'ignore'
   order: number
+  fontSize: number
 }
 
 interface VocabularyState {
@@ -138,11 +146,36 @@ export const useVocabularyStore = defineStore('vocabulary', {
       'hasHeaderRow',
     ],
     afterHydrate: (ctx) => {
-      ctx.store.parseCSV()
+      const store = ctx.store
+      // Migration: Ensure all column mappings have a font size
+      if (store.columnMappings && store.columnMappings.length > 0) {
+        store.columnMappings = store.columnMappings.map((m: ColumnMapping) => ({
+          ...m,
+          fontSize: m.fontSize || (m.displayIn === 'word' ? 16 : 12)
+        }))
+      }
+      store.parseCSV()
     },
   },
 
   actions: {
+    refreshGames() {
+      // Refresh active games to apply new font sizes/mappings immediately
+      try {
+        const candyCrushStore = useCandyCrushStore()
+        candyCrushStore.refreshActivePairs()
+      } catch (e) {
+        // Store might not be initialized or available in this context
+      }
+
+      try {
+        const flashcardStore = useFlashcardStore()
+        flashcardStore.refreshActiveCards()
+      } catch (e) {
+        // Store might not be initialized or available in this context
+      }
+    },
+
     parseCSV() {
       const lines = this.rawInput.trim().split('\n').filter(line => line.trim())
       if (lines.length === 0) {
@@ -163,7 +196,8 @@ export const useVocabularyStore = defineStore('vocabulary', {
             columnIndex: index,
             columnName: header,
             displayIn: index === 0 ? 'word' : 'meaning',
-            order: index === 0 ? 0 : index
+            order: index === 0 ? 0 : index,
+            fontSize: index === 0 ? 16 : 12
           }))
         }
       } else if (lines[0]) {
@@ -173,7 +207,8 @@ export const useVocabularyStore = defineStore('vocabulary', {
             columnIndex: index,
             columnName: `Column ${index + 1}`,
             displayIn: index === 0 ? 'word' : 'meaning',
-            order: index === 0 ? 0 : index
+            order: index === 0 ? 0 : index,
+            fontSize: index === 0 ? 16 : 12
           }))
         }
       }
@@ -183,30 +218,36 @@ export const useVocabularyStore = defineStore('vocabulary', {
       dataLines.forEach((line, index) => {
         const columns = line.split(',').map(col => col.trim())
 
-        const wordColumns: string[] = []
-        const meaningColumns: string[] = []
+        const wordParts: VocabPart[] = []
+        const meaningParts: VocabPart[] = []
 
         this.columnMappings.forEach(mapping => {
           if (mapping.columnIndex < columns.length) {
             const value = columns[mapping.columnIndex]
             if (value !== undefined) {
+              const part = { text: value, fontSize: mapping.fontSize || (mapping.displayIn === 'word' ? 16 : 12) }
               if (mapping.displayIn === 'word') {
-                wordColumns[mapping.order] = value
+                wordParts[mapping.order] = part
               } else if (mapping.displayIn === 'meaning') {
-                meaningColumns[mapping.order] = value
+                meaningParts[mapping.order] = part
               }
             }
           }
         })
 
-        const word = wordColumns.filter(col => col !== undefined).join(' ')
-        const meaning = meaningColumns.filter(col => col !== undefined).join('\n')
+        const finalWordParts = wordParts.filter(p => p !== undefined)
+        const finalMeaningParts = meaningParts.filter(p => p !== undefined)
+
+        const word = finalWordParts.map(p => p.text).join(' ')
+        const meaning = finalMeaningParts.map(p => p.text).join('\n')
 
         if (word && meaning) {
           pairs.push({
             id: `pair-${index}`,
             word,
-            meaning
+            meaning,
+            wordParts: finalWordParts,
+            meaningParts: finalMeaningParts
           })
         }
       })
@@ -217,17 +258,20 @@ export const useVocabularyStore = defineStore('vocabulary', {
     updateColumnMappings(mappings: ColumnMapping[]) {
       this.columnMappings = mappings
       this.parseCSV()
+      this.refreshGames()
     },
 
     resetColumnMappings() {
       this.columnMappings = []
       this.csvHeaders = []
       this.parseCSV()
+      this.refreshGames()
     },
 
     setRawInput(input: string) {
       this.rawInput = input
       this.parseCSV()
+      this.refreshGames()
     }
   },
 

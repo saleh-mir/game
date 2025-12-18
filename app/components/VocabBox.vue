@@ -13,16 +13,29 @@
       {{ box.pair.keyboardKey }}
     </span>
     <div 
-      class="text-center font-semibold break-words leading-tight w-full px-1 flex flex-col items-center justify-center overflow-hidden"
-      :class="box.type === 'word' ? 'text-base' : 'text-xs'"
+      class="text-center font-semibold wrap-break-word leading-tight w-full px-1 flex flex-col items-center justify-center overflow-hidden"
       style="max-height: 90px;"
     >
       <template v-if="box.type === 'word'">
-        {{ box.pair.word }}
+        <div v-if="box.pair.wordParts && box.pair.wordParts.length > 0" class="flex flex-wrap gap-x-1 justify-center items-baseline">
+          <span v-for="(part, index) in box.pair.wordParts" :key="index" :style="{ fontSize: `${part.fontSize || 16}px` }">
+            {{ part.text }}
+          </span>
+        </div>
+        <div v-else class="text-base">
+          {{ box.pair.word }}
+        </div>
       </template>
       <template v-else>
-        <div v-for="(line, index) in box.pair.meaning.split('\n')" :key="index" class="leading-tight">
-          {{ line }}
+        <div v-if="box.pair.meaningParts && box.pair.meaningParts.length > 0">
+          <div v-for="(part, index) in box.pair.meaningParts" :key="index" class="leading-tight" :style="{ fontSize: `${part.fontSize || 12}px` }">
+            {{ part.text }}
+          </div>
+        </div>
+        <div v-else class="text-xs leading-tight">
+          <div v-for="(line, index) in box.pair.meaning.split('\n')" :key="index">
+            {{ line }}
+          </div>
         </div>
       </template>
     </div>
@@ -47,10 +60,17 @@ interface Props {
   isError?: boolean
 }
 
+interface VocabPart {
+  text: string
+  fontSize: number
+}
+
 interface VocabPair {
   id: string
   word: string
   meaning: string
+  wordParts: VocabPart[]
+  meaningParts: VocabPart[]
   keyboardKey: string
 }
 
@@ -85,6 +105,17 @@ const boxClasses = computed(() => {
   }
 
   return classes.join(' ')
+})
+
+onMounted(() => {
+  if (props.box) {
+    console.log('VocabBox mounted with box:', {
+      type: props.box.type,
+      word: props.box.pair.word,
+      wordParts: props.box.pair.wordParts?.length,
+      meaningParts: props.box.pair.meaningParts?.length
+    })
+  }
 })
 
 const handleClick = () => {
